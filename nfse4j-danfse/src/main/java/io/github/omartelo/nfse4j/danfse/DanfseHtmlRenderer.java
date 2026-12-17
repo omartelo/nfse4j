@@ -11,10 +11,11 @@ import java.util.Locale;
 
 /**
  * Renderiza o {@link Danfse} em XHTML (bem-formado, para o OpenHTMLtoPDF) seguindo o modelo
- * oficial do DANFSe (Anexo I da NT 008/2026 v1.02): cabecalho com logomarca/titulo/municipio e
- * ambiente, identificacao com QR Code de 1,52 cm, blocos Prestador, Tomador, Destinatario,
- * Intermediario, Servico Prestado, Tributacao Municipal (ISSQN), Tributacao Federal, IBS/CBS,
- * Valor Total e Informacoes Complementares (com os Totais Aproximados dos Tributos obrigatorios).
+ * oficial do DANFSe Padrao (Anexo I da NT 008/2026 v1.03.01): cabecalho com logomarca/titulo/
+ * municipio e ambiente, identificacao com QR Code de 1,52 cm, blocos Prestador, Tomador,
+ * Destinatario, Intermediario, Servico Prestado, Tributacao Municipal (ISSQN), Tributacao Federal,
+ * IBS/CBS, Simples Nacional, Valor Total e Informacoes Complementares (com os Totais Aproximados
+ * dos Tributos obrigatorios). O DANFSe Especial (Anexo II, secao 3) ainda nao e gerado.
  *
  * <p>Regras aplicadas: campos ausentes viram "-" (Nota 12); blocos de tomador/destinatario/
  * intermediario ausentes viram a linha unica "NAO IDENTIFICADO NA NFS-e" (Notas 2 e 3); textos
@@ -53,6 +54,7 @@ public final class DanfseHtmlRenderer {
         tributacaoMunicipal(h, d.tributacaoMunicipal());
         tributacaoFederal(h, d.tributacaoFederal(), d.identificacao());
         ibsCbs(h, d.ibsCbs());
+        simplesNacional(h, d.simplesNacional());
         valorTotal(h, d.valores(), d.ibsCbs());
         informacoesComplementares(h, d);
 
@@ -78,7 +80,7 @@ public final class DanfseHtmlRenderer {
         h.append("</td>");
 
         h.append("<td class=\"hdr-c\">")
-            .append("<div class=\"tit\">DANFSe v2.0</div>")
+            .append("<div class=\"tit\">DANFSe v2.1</div>")
             .append("<div class=\"tit\">Documento Auxiliar da NFS-e</div>");
         if (d.homologacao()) {
             h.append("<div class=\"aviso\">NFS-e SEM VALIDADE JURÍDICA</div>");
@@ -186,9 +188,12 @@ public final class DanfseHtmlRenderer {
             campoSpan("Endereço", endereco(p), 2),
             campoSpan("E-mail", dash(p.email()), 2));
         if (prestador) {
+            // v1.03: a linha ganha "Reg. Apur. Tributaria pelo SN para IBS/CBS" (regApIBSCBSSN).
             row(h,
-                campoSpan("Simples Nacional na Data de Competência", dash(resumo(p.regimeSimplesNacional(), 40)), 2),
-                campoSpan("Regime de Apuração Tributária pelo SN", dash(resumo(p.regimeApuracaoSimplesNacional(), 77)), 2));
+                campo("Simples Nacional na Data de Competência", dash(resumo(p.regimeSimplesNacional(), 37))),
+                campoSpan("Regime de Apuração Tributária pelo SN", dash(resumo(p.regimeApuracaoSimplesNacional(), 77)), 2),
+                campo("Reg. Apur. Tributária pelo SN para IBS/CBS",
+                    dash(resumo(p.regimeApuracaoIbsCbsSimplesNacional(), 37))));
         }
         h.append("</table>");
     }
@@ -232,6 +237,11 @@ public final class DanfseHtmlRenderer {
                 : s.descricaoTributacaoNacional());
         h.append("<tr><td colspan=\"4\"><div class=\"val\">").append(dash(resumo(descTrib, 167)))
             .append("</div></td></tr>");
+        // v1.03, Nota 6: linha do Codigo da Atividade do SN (cAtvSN) suprimida quando vazia.
+        if (s != null && s.atividadeSimplesNacional() != null) {
+            h.append("<tr>").append(campoSpan("Código da Atividade do Simples Nacional",
+                dash(resumo(s.atividadeSimplesNacional(), 167)), 4)).append("</tr>");
+        }
         h.append("<tr><td colspan=\"4\" class=\"descserv\"><div class=\"lbl\">Descrição do Serviço</div><div class=\"val\">")
             .append(dash(resumo(s == null ? null : s.descricao(), 1297))).append("</div></td></tr>");
         h.append("</table>");
@@ -294,7 +304,8 @@ public final class DanfseHtmlRenderer {
             btitle("TRIBUTAÇÃO MUNICIPAL (ISSQN)"),
             campo("Tipo de Tributação do ISSQN", dash(resumo(t.tipoTributacaoIssqn(), 21))),
             campoSpan("Município / Sigla UF / País de Incidência do ISSQN", municipioIncidencia(t), 2));
-        // Nota 5: linhas suprimiveis quando TODOS os campos da linha estao vazios no XML.
+        // Nota 6 (Nota 5 ate a v1.02): linhas suprimiveis quando TODOS os campos da linha estao
+        // vazios no XML.
         if (temAlgum(t.regimeEspecial(), t.tipoImunidade(), t.suspensaoExigibilidade(), t.numeroProcessoSuspensao())) {
             row(h,
                 campo("Regime Especial de Tributação do ISSQN", dash(resumo(t.regimeEspecial(), 27))),
@@ -307,7 +318,7 @@ public final class DanfseHtmlRenderer {
             row(h,
                 campo("Benefício Municipal", dash(t.beneficioMunicipal())),
                 campo("Cálculo do BM", money(t.calculoBeneficioMunicipal())),
-                campo("Total Deduções/Reduções", money(t.totalDeducoesReducoes())),
+                campo("Total de Ajustes (Deduções/Reduções)", money(t.totalDeducoesReducoes())),
                 campo("Desconto Incondicionado", money(t.descontoIncondicionado())));
         }
         row(h,
@@ -326,7 +337,7 @@ public final class DanfseHtmlRenderer {
         return sb.length() == 0 ? "-" : esc(sb.toString());
     }
 
-    // ---- tributacao federal (2.1.9, regras da v1.02) ----
+    // ---- tributacao federal (2.1.9, regras da v1.02 mantidas na v1.03) ----
 
     private static void tributacaoFederal(StringBuilder h, Danfse.TributacaoFederal t, Danfse.Identificacao id) {
         boolean retido = t != null && "1".equals(t.tipoRetencaoPisCofins());
@@ -340,7 +351,8 @@ public final class DanfseHtmlRenderer {
             campo("IRRF", money(t == null ? null : t.valorRetidoIrrf())),
             campo("Contribuição Previdenciária - Retida", money(t == null ? null : t.valorRetidoContribuicaoPrevidenciaria())),
             campo("Contribuições Sociais - Retidas", money(sociaisRetidas)));
-        // Nota 6: linha PIS/COFINS impressa para competencia ate o fim do ano-calendario de 2026.
+        // Nota 7 (Nota 6 ate a v1.02): linha PIS/COFINS impressa para competencia ate o fim do
+        // ano-calendario de 2026.
         LocalDate competencia = id == null ? null : id.competencia();
         if (competencia == null || competencia.getYear() <= 2026) {
             row(h,
@@ -362,8 +374,8 @@ public final class DanfseHtmlRenderer {
                 t == null ? "-" : barra(t.indicadorOperacao(), t.codigoLocalIncidencia(),
                     t.localIncidencia(), MunicipioResolver.uf(t.codigoLocalIncidencia())), 2));
         row(h,
-            campo("Exclusões e Reduções da Base de Cálculo", money(t == null ? null : t.exclusoesReducoesBase())),
-            campo("Base de Cálculo Após Exclusões e Reduções", money(t == null ? null : t.baseCalculo())),
+            campo("Ajustes da Base de Cálculo", money(t == null ? null : t.exclusoesReducoesBase())),
+            campo("Base de Cálculo Após Ajustes", money(t == null ? null : t.baseCalculo())),
             campo("Red. Alíquota IBS / Red. Alíquota CBS", t == null ? "-"
                 : barra(percentOuNull(t.reducaoAliquotaUf()), percentOuNull(t.reducaoAliquotaMunicipio()),
                     percentOuNull(t.reducaoAliquotaCbs()))),
@@ -382,11 +394,35 @@ public final class DanfseHtmlRenderer {
         h.append("</table>");
     }
 
-    // ---- valor total (2.1.11) ----
+    // ---- simples nacional (2.1.11 da v1.03) ----
+
+    private static void simplesNacional(StringBuilder h, Danfse.SimplesNacional sn) {
+        // Nota 5: bloco suprimido para prestador nao optante (o leitor devolve null nesse caso).
+        if (sn == null) {
+            return;
+        }
+        h.append("<table class=\"grid\">");
+        row(h,
+            btitle("SIMPLES NACIONAL"),
+            campoSpan("Receita Bruta no Simples Nacional", money(sn.receitaBruta()), 3));
+        // Nota 6: linha suprimida quando nenhum dos quatro campos vem no XML.
+        if (sn.aliquotaIbs() != null || sn.valorIbs() != null || sn.aliquotaCbs() != null || sn.valorCbs() != null) {
+            row(h,
+                campo("Alíq. Total do IBS no Simples Nacional", percent(sn.aliquotaIbs())),
+                campo("Valor Apurado do IBS no Simples Nacional", money(sn.valorIbs())),
+                campo("Alíq. da CBS no Simples Nacional", percent(sn.aliquotaCbs())),
+                campo("Valor Apurado da CBS no Simples Nacional", money(sn.valorCbs())));
+        }
+        h.append("</table>");
+    }
+
+    // ---- valor total (2.1.12 da v1.03) ----
 
     private static void valorTotal(StringBuilder h, Danfse.Valores v, Danfse.IbsCbs ibs) {
         BigDecimal totalIbsCbs = ibs == null ? null : somaDecimal(ibs.valorTotalIbs(), ibs.valorTotalCbs());
-        BigDecimal liquidoComIbsCbs = ibs == null ? null : ibs.valorLiquidoComIbsCbs();
+        BigDecimal liquidoComIbsCbs = v != null && v.valorLiquidoComIbsCbs() != null
+            ? v.valorLiquidoComIbsCbs()
+            : (ibs == null ? null : ibs.valorLiquidoComIbsCbs());
         h.append("<table class=\"grid\">");
         row(h,
             btitle("VALOR TOTAL DA NFS-E"),
@@ -401,7 +437,7 @@ public final class DanfseHtmlRenderer {
         h.append("</table>");
     }
 
-    // ---- informacoes complementares (2.1.12) ----
+    // ---- informacoes complementares (2.1.13 da v1.03) ----
 
     private static void informacoesComplementares(StringBuilder h, Danfse d) {
         h.append("<table class=\"grid\"><tr><td class=\"btitlefull\" colspan=\"4\">INFORMAÇÕES COMPLEMENTARES</td></tr>");
@@ -414,15 +450,18 @@ public final class DanfseHtmlRenderer {
         h.append("</div></td></tr></table>");
     }
 
-    /** Linha obrigatoria (Nota 10): "Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: ...". */
+    /**
+     * Linha obrigatoria (Nota 12 da v1.03): "Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012:
+     * Federais: R$ ou % ; Estaduais: R$ ou % ; Municipais: R$ ou %", ou, para optante do SN,
+     * "Alíquota no Simples Nacional: %" (pTotTribSN).
+     */
     private static String totaisAproximados(Danfse.TotaisTributos t) {
         String prefixo = "Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: ";
         if (t == null || t.naoInformado()) {
             return prefixo + "Federais: - ; Estaduais: - ; Municipais: -";
         }
         if (t.percentualSimplesNacional() != null) {
-            return prefixo + percentText(t.percentualSimplesNacional())
-                + " (percentual aproximado conforme opção pelo Simples Nacional)";
+            return prefixo + "Alíquota no Simples Nacional: " + percentText(t.percentualSimplesNacional());
         }
         return prefixo
             + "Federais: " + valorOuPercent(t.valorFederal(), t.percentualFederal())
@@ -712,7 +751,7 @@ public final class DanfseHtmlRenderer {
     }
 
     private static String css() {
-        // Modelo do Anexo I da NT 008 v1.02: pagina A4 retrato com margens de 0,15-0,20cm,
+        // Modelo do Anexo I da NT 008 v1.03.01 (mesmas regras graficas da v1.02): pagina A4 retrato com margens de 0,15-0,20cm,
         // borda externa de 1pt, linhas divisorias de 0,5pt, sombreamento cinza 5% (#f2f2f2) no
         // cabecalho/titulos de bloco/campos destacados, fontes minimas 6pt (labels) e 7pt
         // (conteudo). Fonte unica embutida: Liberation Sans (metrica da Arial, licenca OFL).

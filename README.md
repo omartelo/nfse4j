@@ -247,7 +247,7 @@ byte[] pdf = DanfseGenerator.gerarPdf(nfseXml, /* producao */ false, Path.of("da
 CLI: `java -jar nfse4j-cli.jar danfse --xml nota.xml --saida danfse.pdf`
 MCP: ferramenta `gerar_danfse` (aceita o XML, um arquivo, ou o `nfseXmlGZipB64`).
 
-O layout segue o modelo do **Anexo I da NT 008/2026 v1.02** ("DANFSe v2.0"); o estado item a item está em [`docs/nt008-checklist.md`](docs/nt008-checklist.md). Inclui o logo oficial da NFS-e, o aviso **"NFS-e SEM VALIDADE JURÍDICA"** em homologação, a seção **IBS/CBS** (NT 009) quando presente no XML e a fonte Liberation Sans (métrica da Arial exigida pela NT) embutida no PDF. Render via HTML/CSS → PDF (OpenHTMLtoPDF) + QR Code (ZXing).
+O layout segue o modelo do **Anexo I da NT 008/2026 v1.03.01** ("DANFSe v2.1", DANFSe Padrão; o DANFSe Especial do Anexo II ainda não é gerado); o estado item a item está em [`docs/nt008-checklist.md`](docs/nt008-checklist.md). Inclui o logo oficial da NFS-e, o aviso **"NFS-e SEM VALIDADE JURÍDICA"** em homologação, as seções **IBS/CBS** (NT 009) e **Simples Nacional** quando aplicáveis e a fonte Liberation Sans (métrica da Arial exigida pela NT) embutida no PDF. Render via HTML/CSS → PDF (OpenHTMLtoPDF) + QR Code (ZXing).
 
 `DanfseGenerator.gerarPdf(nfseXml)` infere o ambiente pelo `tpAmb` do próprio XML.
 

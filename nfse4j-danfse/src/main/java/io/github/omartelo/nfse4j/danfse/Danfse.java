@@ -6,7 +6,7 @@ import java.time.OffsetDateTime;
 
 /**
  * Modelo do DANFSe, extraido do XML autorizado da NFS-e ({@code <NFSe><infNFSe>}), com os blocos
- * do modelo oficial da NT 008/2026 (Anexo I). Campos tipados; a formatacao (mascaras, R$, datas)
+ * do modelo oficial da NT 008/2026 v1.03.01 (Anexo I, DANFSe Padrao). Campos tipados; a formatacao (mascaras, R$, datas)
  * e o preenchimento de "-" ausentes ficam no {@link DanfseHtmlRenderer}. Campos opcionais podem
  * ser {@code null}.
  */
@@ -22,10 +22,21 @@ public record Danfse(
     TributacaoMunicipal tributacaoMunicipal,
     TributacaoFederal tributacaoFederal,
     IbsCbs ibsCbs,
+    SimplesNacional simplesNacional,
     Valores valores,
     TotaisTributos totaisTributos,
     String informacoesComplementares
 ) {
+
+    /** Construtor anterior a NT 008 v1.03 (sem o bloco Simples Nacional, item 2.1.11). */
+    public Danfse(String chaveAcesso, boolean homologacao, Identificacao identificacao, Pessoa prestador,
+            Pessoa tomador, Pessoa destinatario, Pessoa intermediario, Servico servico,
+            TributacaoMunicipal tributacaoMunicipal, TributacaoFederal tributacaoFederal, IbsCbs ibsCbs,
+            Valores valores, TotaisTributos totaisTributos, String informacoesComplementares) {
+        this(chaveAcesso, homologacao, identificacao, prestador, tomador, destinatario, intermediario, servico,
+            tributacaoMunicipal, tributacaoFederal, ibsCbs, null, valores, totaisTributos,
+            informacoesComplementares);
+    }
 
     /** Identificacao da NFS-e e da DPS de origem + campos do cabecalho (2.1.2 e 2.4.3 da NT 008). */
     public record Identificacao(
@@ -56,8 +67,17 @@ public record Danfse(
         String email,
         Endereco endereco,
         String regimeSimplesNacional,
-        String regimeApuracaoSimplesNacional
+        String regimeApuracaoSimplesNacional,
+        String regimeApuracaoIbsCbsSimplesNacional
     ) {
+
+        /** Construtor anterior a NT 008 v1.03 (sem {@code regApIBSCBSSN}). */
+        public Pessoa(String cnpj, String cpf, String nif, String inscricaoMunicipal, String nome,
+                String telefone, String email, Endereco endereco, String regimeSimplesNacional,
+                String regimeApuracaoSimplesNacional) {
+            this(cnpj, cpf, nif, inscricaoMunicipal, nome, telefone, email, endereco, regimeSimplesNacional,
+                regimeApuracaoSimplesNacional, null);
+        }
     }
 
     public record Endereco(
@@ -83,11 +103,27 @@ public record Danfse(
         String codigoLocalPrestacao,
         String localPrestacao,
         String paisPrestacao,
-        String descricao
+        String descricao,
+        String atividadeSimplesNacional
     ) {
+
+        /** Construtor anterior a NT 008 v1.03 (sem {@code cAtvSN}). */
+        public Servico(String codigoTributacaoNacional, String descricaoTributacaoNacional,
+                String codigoTributacaoMunicipal, String descricaoTributacaoMunicipal, String codigoNbs,
+                String descricaoNbs, String codigoLocalPrestacao, String localPrestacao, String paisPrestacao,
+                String descricao) {
+            this(codigoTributacaoNacional, descricaoTributacaoNacional, codigoTributacaoMunicipal,
+                descricaoTributacaoMunicipal, codigoNbs, descricaoNbs, codigoLocalPrestacao, localPrestacao,
+                paisPrestacao, descricao, null);
+        }
     }
 
-    /** Bloco "Tributacao Municipal (ISSQN)" (2.1.8). */
+    /**
+     * Bloco "Tributacao Municipal (ISSQN)" (2.1.8). {@code totalDeducoesReducoes} e o campo
+     * "Total de Ajustes (Deducoes/Reducoes)" da v1.03.01: {@code vAjusteBC/vAjusteBCISSQN} da DPS +
+     * {@code vCalcAjusteBCISSQN} da NFS-e (leiaute da NT 009); no leiaute 1.01, {@code vDR} ou
+     * {@code vCalcDR} + {@code vCalcReeRepRes}.
+     */
     public record TributacaoMunicipal(
         String tipoTributacaoIssqn,
         String codigoMunicipioIncidencia,
@@ -124,7 +160,11 @@ public record Danfse(
     ) {
     }
 
-    /** Bloco "Tributacao IBS/CBS" (2.1.10, NT 009 — best-effort ate o leiaute entrar em producao). */
+    /**
+     * Bloco "Tributacao IBS/CBS" (2.1.10, NT 009 — best-effort ate o leiaute entrar em producao).
+     * {@code exclusoesReducoesBase} e o campo "Ajustes da Base de Calculo" da v1.03, impresso sem
+     * sinal algebrico.
+     */
     public record IbsCbs(
         String cst,
         String classificacaoTributaria,
@@ -150,14 +190,35 @@ public record Danfse(
     ) {
     }
 
-    /** Bloco "Valor Total da NFS-e" (2.1.11). */
+    /**
+     * Bloco "Simples Nacional" (2.1.11 da v1.03): receita bruta ({@code IBSCBS/valores/vReceitaBrutaSN})
+     * e a composicao do IBS/CBS no SN ({@code IBSCBS/totCIBS/gTribSN}). Vem {@code null} quando o
+     * prestador nao e optante e o XML nao traz nenhum desses campos (Nota 5: bloco suprimido).
+     */
+    public record SimplesNacional(
+        BigDecimal receitaBruta,
+        BigDecimal aliquotaIbs,
+        BigDecimal valorIbs,
+        BigDecimal aliquotaCbs,
+        BigDecimal valorCbs
+    ) {
+    }
+
+    /** Bloco "Valor Total da NFS-e" (2.1.12 da v1.03; 2.1.11 ate a v1.02). */
     public record Valores(
         BigDecimal valorServico,
         BigDecimal descontoIncondicionado,
         BigDecimal descontoCondicionado,
         BigDecimal totalRetencoes,
-        BigDecimal valorLiquido
+        BigDecimal valorLiquido,
+        BigDecimal valorLiquidoComIbsCbs
     ) {
+
+        /** Construtor anterior a NT 008 v1.03 (o renderizador usa o vTotNF do bloco IBS/CBS). */
+        public Valores(BigDecimal valorServico, BigDecimal descontoIncondicionado,
+                BigDecimal descontoCondicionado, BigDecimal totalRetencoes, BigDecimal valorLiquido) {
+            this(valorServico, descontoIncondicionado, descontoCondicionado, totalRetencoes, valorLiquido, null);
+        }
     }
 
     /**
