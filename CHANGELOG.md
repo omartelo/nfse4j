@@ -5,6 +5,8 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.7.0] - 2026-12-17
+
 ### Alterado
 - **DANFSe segue a NT 008/2026 v1.03.01** (DANFSe Padrão, título "DANFSe v2.1"). Bloco novo
   "Simples Nacional" (receita bruta e IBS/CBS apurados no SN, de `vReceitaBrutaSN` e `gTribSN`),
@@ -267,7 +269,8 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 - `nfse-cli` — CLI para humanos e agentes que rodam shell.
 - Homologação por padrão; produção exige confirmação explícita.
 
-[Não lançado]: https://github.com/omartelo/nfse4j/compare/v0.6.1...HEAD
+[Não lançado]: https://github.com/omartelo/nfse4j/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/omartelo/nfse4j/releases/tag/v0.7.0
 [0.6.1]: https://github.com/omartelo/nfse4j/releases/tag/v0.6.1
 [0.6.0]: https://github.com/omartelo/nfse4j/releases/tag/v0.6.0
 [0.5.0]: https://github.com/omartelo/nfse4j/releases/tag/v0.5.0
