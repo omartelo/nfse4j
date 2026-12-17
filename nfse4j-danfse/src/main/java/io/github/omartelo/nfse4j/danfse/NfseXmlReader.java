@@ -18,7 +18,9 @@ import org.w3c.dom.NodeList;
 
 /**
  * Le o XML autorizado da NFS-e ({@code <NFSe><infNFSe>...<DPS><infDPS>}) e monta o {@link Danfse}
- * com os campos do modelo oficial da NT 008/2026. Combina o nivel administrativo (infNFSe: numeros,
+ * com os campos do modelo oficial da NT 008/2026 v1.03.01 (DANFSe Padrao). Le o leiaute 1.01 em
+ * producao e, quando presentes, as tags do leiaute da NT 009 (vAjusteBC, vCalcAjusteBCISSQN,
+ * vCalcAjusteBCIBSCBS, regApIBSCBSSN, cAtvSN, gTribSN, vReceitaBrutaSN). Combina o nivel administrativo (infNFSe: numeros,
  * municipios por nome, valores apurados, IBS/CBS totais) com a DPS embutida (prestador, tomador,
  * intermediario, servico, tributacao declarada). DOM do JDK (sem libs).
  *
@@ -69,7 +71,8 @@ public final class NfseXmlReader {
                 tributacaoMunicipal(infNfse, valoresNfse, dps, valoresDps, tribMun, prest),
                 tributacaoFederal(tribFed),
                 ibsCbs(ibsCbsNfse, ibsCbsDps, valoresNfse, valoresDps, tribFed),
-                valores(valoresNfse, valoresDps),
+                simplesNacional(ibsCbsNfse, prest),
+                valores(valoresNfse, valoresDps, ibsCbsNfse, ibsCbsDps),
                 totaisTributos(totTrib),
                 informacoesComplementares(infNfse, dps, serv, valoresNfse, ibsCbsDps)
             );
@@ -125,7 +128,8 @@ public final class NfseXmlReader {
             offsetOrNull(childText(dps, "dhEmi")),
             emitente(childText(dps, "tpEmit")),
             situacao(childText(infNfse, "cStat")),
-            finalidade(childText(ibsCbsDps, "finNFSe")),
+            // A v1.03 aponta infDPS/finNFSe; no leiaute 1.01 a tag fica em infDPS/IBSCBS.
+            finalidade(primeiroNaoVazio(childText(dps, "finNFSe"), childText(ibsCbsDps, "finNFSe"))),
             childText(infNfse, "xLocEmi"),
             ambienteGerador(childText(infNfse, "ambGer")),
             tipoAmbiente(childText(dps, "tpAmb")),
@@ -162,7 +166,8 @@ public final class NfseXmlReader {
             childText(escopo, "email"),
             endereco,
             simplesNacional(childText(regTrib, "opSimpNac")),
-            regimeApuracao(childText(regTrib, "regApTribSN"))
+            regimeApuracao(childText(regTrib, "regApTribSN")),
+            regimeApuracaoIbsCbs(childText(regTrib, "regApIBSCBSSN"))
         );
     }
 
@@ -194,7 +199,8 @@ public final class NfseXmlReader {
             childText(locPrest, "cLocPrestacao"),
             childText(infNfse, "xLocPrestacao"),
             childText(locPrest, "cPaisPrestacao"),
-            childText(cServ, "xDescServ")
+            childText(cServ, "xDescServ"),
+            atividadeSimplesNacional(childText(cServ, "cAtvSN"))
         );
     }
 
@@ -205,7 +211,6 @@ public final class NfseXmlReader {
         }
         Element exigSusp = child(tribMun, "exigSusp");
         Element bm = child(tribMun, "BM");
-        Element vDedRed = child(valoresDps, "vDedRed");
         Element regTrib = child(prest, "regTrib");
         return new Danfse.TributacaoMunicipal(
             tributacaoIssqn(childText(tribMun, "tribISSQN")),
@@ -217,16 +222,49 @@ public final class NfseXmlReader {
             suspensao(childText(exigSusp, "tpSusp")),
             childText(exigSusp, "nProcesso"),
             beneficioMunicipal(childText(valoresNfse, "tpBM")),
-            primeiroDecimal(childText(valoresNfse, "vCalcBM"), childText(bm, "vRedBCBM")),
-            somaOuNull(
-                primeiroDecimal(childText(vDedRed, "vDR"), childText(valoresNfse, "vCalcDR")),
-                decimalOrNull(childText(valoresNfse, "vCalcReeRepRes"))),
+            // Item 2.4.5: vCalcBM da NFS-e, ou vCalcBM/vRedBCBM do grupo BM da DPS.
+            decimalOrNull(primeiroNaoVazio(childText(valoresNfse, "vCalcBM"),
+                primeiroNaoVazio(childText(bm, "vCalcBM"), childText(bm, "vRedBCBM")))),
+            totalAjustesIssqn(valoresNfse, valoresDps, ibsCbsDeNfse(infNfse)),
             decimalOrNull(text(child(valoresDps, "vDescCondIncond"), "vDescIncond")),
             decimalOrNull(childText(valoresNfse, "vBC")),
             decimalOrNull(childText(valoresNfse, "pAliqAplic")),
             retencaoIssqn(childText(tribMun, "tpRetISSQN")),
             decimalOrNull(childText(valoresNfse, "vISSQN"))
         );
+    }
+
+    /**
+     * "Total de Ajustes (Deducoes/Reducoes)" (item 2.4.5, formula corrigida na v1.03.01):
+     * {@code infDPS/valores/vAjusteBC/vAjusteBCISSQN} + {@code infNFSe/valores/vCalcAjusteBCISSQN}.
+     * E a mesma parcela de ajuste da formula da BC do ISSQN na NT 009 (vBC = vServ - descIncond -
+     * (vAjusteBCISSQN + vCalcAjusteBCISSQN) - BM). A v1.03 somava tambem o vCalcAjusteBCIBSCBS, que
+     * e ajuste do IBS/CBS. Sem nenhuma tag nova (leiaute 1.01 em producao), vale a regra da v1.02:
+     * vDR ou vCalcDR + vCalcReeRepRes.
+     */
+    private static BigDecimal totalAjustesIssqn(Element valoresNfse, Element valoresDps, Element ibsCbsNfse) {
+        BigDecimal ajusteDps = decimalOrNull(childText(child(valoresDps, "vAjusteBC"), "vAjusteBCISSQN"));
+        BigDecimal ajusteCalculado = decimalOrNull(childText(valoresNfse, "vCalcAjusteBCISSQN"));
+        if (ajusteDps != null || ajusteCalculado != null) {
+            return somaOuNull(ajusteDps, ajusteCalculado);
+        }
+        Element vDedRed = child(valoresDps, "vDedRed");
+        return somaOuNull(
+            primeiroDecimal(childText(vDedRed, "vDR"), childText(valoresNfse, "vCalcDR")),
+            vCalcReeRepRes(valoresNfse, ibsCbsNfse));
+    }
+
+    private static Element ibsCbsDeNfse(Element infNfse) {
+        return child(infNfse, "IBSCBS");
+    }
+
+    /**
+     * vCalcReeRepRes (leiaute 1.01): o XSD o coloca em infNFSe/IBSCBS/valores (TCRTCValoresIBSCBS);
+     * infNFSe/valores fica como alternativa para XMLs que o tragam ali.
+     */
+    private static BigDecimal vCalcReeRepRes(Element valoresNfse, Element ibsCbsNfse) {
+        return decimalOrNull(primeiroNaoVazio(childText(child(ibsCbsNfse, "valores"), "vCalcReeRepRes"),
+            childText(valoresNfse, "vCalcReeRepRes")));
     }
 
     private static Danfse.TributacaoFederal tributacaoFederal(Element tribFed) {
@@ -248,8 +286,11 @@ public final class NfseXmlReader {
 
     /**
      * IBS/CBS (NT 009, best-effort ate o leiaute entrar em producao): o declarado fica na DPS
-     * (CST, cClassTrib, cIndOp) e o apurado no infNFSe (totCIBS, aliquotas, vTotNF). A "Exclusoes e
-     * Reducoes da Base de Calculo" e o somatorio definido no item 2.4.5 da NT 008.
+     * (CST, cClassTrib, cIndOp) e o apurado no infNFSe (totCIBS, aliquotas, vTotNF). "Ajustes da
+     * Base de Calculo" e o somatorio do item 2.4.5 da NT 008 v1.03: vDescIncond +
+     * vCalcAjusteBCIBSCBS (vCalcReeRepRes no leiaute 1.01) + vISSQN + vPIS + vCOFINS +
+     * vAjusteBCIBSCBSComExt. Como o ajuste de comercio exterior pode ser negativo, o total vai sem
+     * sinal algebrico (valor absoluto).
      */
     private static Danfse.IbsCbs ibsCbs(Element ibsCbsNfse, Element ibsCbsDps,
             Element valoresNfse, Element valoresDps, Element tribFed) {
@@ -258,20 +299,24 @@ public final class NfseXmlReader {
         }
         Element gIbsCbs = ibsCbsDps == null ? null : firstByLocalName(ibsCbsDps, "gIBSCBS");
         Element piscofins = child(tribFed, "piscofins");
+        Element valoresIbsCbsNfse = child(ibsCbsNfse, "valores");
+        BigDecimal ajusteCalculado = decimalOrNull(primeiroNaoVazio(
+            childText(valoresIbsCbsNfse, "vCalcAjusteBCIBSCBS"), childText(valoresNfse, "vCalcAjusteBCIBSCBS")));
         BigDecimal exclusoes = somaOuNull(
             decimalOrNull(text(child(valoresDps, "vDescCondIncond"), "vDescIncond")),
-            decimalOrNull(childText(valoresNfse, "vCalcReeRepRes")),
+            ajusteCalculado != null ? ajusteCalculado : vCalcReeRepRes(valoresNfse, ibsCbsNfse),
             decimalOrNull(childText(valoresNfse, "vISSQN")),
             decimalOrNull(childText(piscofins, "vPis")),
-            decimalOrNull(childText(piscofins, "vCofins")));
+            decimalOrNull(childText(piscofins, "vCofins")),
+            decimalOrNull(childText(child(valoresDps, "vAjusteBC"), "vAjusteBCIBSCBSComExt")));
         return new Danfse.IbsCbs(
             text(gIbsCbs, "CST"),
             text(gIbsCbs, "cClassTrib"),
             childText(ibsCbsDps, "cIndOp"),
             text(ibsCbsNfse, "cLocalidadeIncid"),
             text(ibsCbsNfse, "xLocalidadeIncid"),
-            exclusoes,
-            decimalOrNull(text(child(ibsCbsNfse, "valores"), "vBC")),
+            exclusoes == null ? null : exclusoes.abs(),
+            decimalOrNull(text(valoresIbsCbsNfse, "vBC")),
             decimalOrNull(text(ibsCbsNfse, "pRedAliqUF")),
             decimalOrNull(text(ibsCbsNfse, "pRedAliqMun")),
             decimalOrNull(text(ibsCbsNfse, "pRedAliqCBS")),
@@ -289,15 +334,40 @@ public final class NfseXmlReader {
         );
     }
 
-    private static Danfse.Valores valores(Element valoresNfse, Element valoresDps) {
+    /**
+     * Bloco Simples Nacional (2.1.11 da v1.03). Nota 5: pode ser suprimido quando o prestador nao e
+     * optante; aqui some quando opSimpNac = 1 (ou ausente) e o XML nao traz nenhum dos campos. Para
+     * optante (2 = MEI, 3 = ME/EPP, 4 = pendente) o bloco sai mesmo sem os campos, com "-" (Nota 13).
+     */
+    private static Danfse.SimplesNacional simplesNacional(Element ibsCbsNfse, Element prest) {
+        Element gTribSN = ibsCbsNfse == null ? null : firstByLocalName(child(ibsCbsNfse, "totCIBS"), "gTribSN");
+        Danfse.SimplesNacional sn = new Danfse.SimplesNacional(
+            decimalOrNull(childText(child(ibsCbsNfse, "valores"), "vReceitaBrutaSN")),
+            decimalOrNull(childText(gTribSN, "pIBSSN")),
+            decimalOrNull(childText(gTribSN, "vIBSSN")),
+            decimalOrNull(childText(gTribSN, "pCBSSN")),
+            decimalOrNull(childText(gTribSN, "vCBSSN")));
+        boolean temDados = sn.receitaBruta() != null || sn.aliquotaIbs() != null || sn.valorIbs() != null
+            || sn.aliquotaCbs() != null || sn.valorCbs() != null;
+        String opcao = childText(child(prest, "regTrib"), "opSimpNac");
+        boolean optante = "2".equals(opcao) || "3".equals(opcao) || "4".equals(opcao);
+        return optante || temDados ? sn : null;
+    }
+
+    private static Danfse.Valores valores(Element valoresNfse, Element valoresDps, Element ibsCbsNfse,
+            Element ibsCbsDps) {
         Element vServPrest = child(valoresDps, "vServPrest");
         Element vDescCondIncond = child(valoresDps, "vDescCondIncond");
+        BigDecimal vLiq = decimalOrNull(childText(valoresNfse, "vLiq"));
+        BigDecimal vTotNF = decimalOrNull(text(ibsCbsNfse, "vTotNF"));
         return new Danfse.Valores(
             decimalOrNull(childText(vServPrest, "vServ")),
             decimalOrNull(childText(vDescCondIncond, "vDescIncond")),
             decimalOrNull(childText(vDescCondIncond, "vDescCond")),
             decimalOrNull(childText(valoresNfse, "vTotalRet")),
-            decimalOrNull(childText(valoresNfse, "vLiq"))
+            vLiq,
+            // Item 2.4.5 (v1.03): vTotNF; sem o grupo IBSCBS na DPS, o campo reflete o vLiq.
+            vTotNF != null ? vTotNF : (ibsCbsDps == null ? vLiq : null)
         );
     }
 
@@ -320,10 +390,12 @@ public final class NfseXmlReader {
     }
 
     /**
-     * Uniao das informacoes complementares na ordem do item 2.4.5 da NT 008 (Inf. Cont.; NFS-e
-     * Subst.; Doc. Ref.; Cod. Obra; Insc. Imob.; Cod. Evt.; Doc. Tec.; Num. Ped.; Item Ped.;
-     * Inf. A. T. Mun.), separadas por pipes. A linha obrigatoria dos Totais Aproximados dos
-     * Tributos e montada na renderizacao a partir de {@link Danfse#totaisTributos()}.
+     * Uniao das informacoes complementares na ordem do item 2.4.5 da NT 008 v1.03 (Inf. Cont.;
+     * NFS-e Subst.; Doc. Ref.; Inf. Obra; Inf. Imovel; Insc. Imob.; Cod. Evt.; Doc. Tec.; Num. Ped.;
+     * Item Ped.; Inf. A. T. Mun.), separadas por pipes. Notas 9 e 10: os campos dos grupos obra e
+     * imovel vao como "Inf. Obra - <campo>: <valor>" e "Inf. Imovel - <campo>: <valor>"; a inscricao
+     * imobiliaria fica no formato proprio "Insc. Imob.: ". A linha obrigatoria dos Totais
+     * Aproximados dos Tributos e montada na renderizacao a partir de {@link Danfse#totaisTributos()}.
      */
     private static String informacoesComplementares(Element infNfse, Element dps, Element serv,
             Element valoresNfse, Element ibsCbsDps) {
@@ -338,7 +410,12 @@ public final class NfseXmlReader {
             primeiroNaoVazio(childText(infoCompl, "xInfComp"), childText(dps, "xInfComp")));
         add(partes, "NFS-e Subst.: ", childText(subst, "chSubstda"));
         add(partes, "Doc. Ref.: ", text(infoCompl, "docRef"));
-        add(partes, "Cod. Obra: ", primeiroNaoVazio(childText(obra, "cObra"), text(serv, "cObra")));
+        add(partes, "Inf. Obra - Cód. Obra: ", primeiroNaoVazio(childText(obra, "cObra"), text(serv, "cObra")));
+        add(partes, "Inf. Obra - CIB: ", text(obra, "cCIB"));
+        add(partes, "Inf. Obra - CEP: ", text(obra, "CEP"));
+        add(partes, "Inf. Obra - CEP Ext.: ", text(obra, "cEndPost"));
+        add(partes, "Inf. Imóvel - CIB: ", juntarVirgula(textosDistintos(imovel, "cCIB")));
+        add(partes, "Inf. Imóvel - CEP: ", juntarVirgula(textosDistintos(imovel, "CEP")));
         add(partes, "Insc. Imob.: ",
             primeiroNaoVazio(text(serv, "inscImobFisc"), childText(imovel, "inscImobFisc")));
         add(partes, "Cod. Evt.: ", text(serv, "idAtvEvt"));
@@ -346,7 +423,66 @@ public final class NfseXmlReader {
         add(partes, "Núm. Ped.: ", childText(infoCompl, "xPed"));
         add(partes, "Item Ped.: ", juntarVirgula(childTexts(child(infoCompl, "gItemPed"), "xItemPed")));
         add(partes, "Inf. A. T. Mun.: ", childText(valoresNfse, "xOutInf"));
+        encurtarInfCont(partes);
         return partes.isEmpty() ? null : String.join(" | ", partes);
+    }
+
+    /** Limite do campo de informacoes complementares antes das reticencias (item 2.4.5: 2000 - 3). */
+    static final int LIMITE_INFORMACOES_COMPLEMENTARES = 1997;
+
+    private static final String INF_CONT = "Inf. Cont.: ";
+
+    /**
+     * Item 2.4.5 (v1.03): os campos das informacoes complementares saem por completo, menos o
+     * xInfComp, que e abreviado para dar prioridade aos demais. Se a uniao passar do limite, so o
+     * segmento "Inf. Cont.:" encolhe (com reticencias); o corte geral fica como ultima protecao.
+     */
+    private static void encurtarInfCont(List<String> partes) {
+        if (partes.isEmpty() || !partes.get(0).startsWith(INF_CONT)) {
+            return;
+        }
+        int total = String.join(" | ", partes).length();
+        int excesso = total - LIMITE_INFORMACOES_COMPLEMENTARES;
+        if (excesso <= 0) {
+            return;
+        }
+        String texto = partes.get(0).substring(INF_CONT.length());
+        int cabe = texto.length() - excesso - 3;
+        if (cabe <= 0) {
+            partes.remove(0);
+            return;
+        }
+        int corte = texto.lastIndexOf(' ', cabe);
+        if (corte < cabe / 2) {
+            corte = cabe;
+        }
+        partes.set(0, INF_CONT + texto.substring(0, corte).trim() + "...");
+    }
+
+    /** Textos distintos de todos os descendentes com o local name (o imovel da NT 009 repete grupos). */
+    private static List<String> textosDistintos(Element scope, String localName) {
+        List<String> valores = new ArrayList<>();
+        coletar(scope, localName, valores);
+        return valores;
+    }
+
+    private static void coletar(Element scope, String localName, List<String> valores) {
+        if (scope == null) {
+            return;
+        }
+        NodeList children = scope.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            if (children.item(i) instanceof Element element) {
+                if (localName.equals(localName(element))) {
+                    String texto = textOf(element);
+                    if (texto != null && !valores.contains(texto)) {
+                        valores.add(texto);
+                    }
+                } else {
+                    coletar(element, localName, valores);
+                }
+            }
+        }
     }
 
     private static void add(List<String> partes, String prefixo, String valor) {
@@ -442,6 +578,8 @@ public final class NfseXmlReader {
             case "1" -> "Não Optante";
             case "2" -> "Optante - Microempreendedor Individual (MEI)";
             case "3" -> "Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP)";
+            // Opcao nova da NT 009 (opcao pelo SN pendente de regularizacao ou julgamento).
+            case "4" -> "Optante - Opção Pendente";
             default -> codigo;
         };
     }
@@ -456,6 +594,42 @@ public final class NfseXmlReader {
             case "3" -> "Tributos federais e ISSQN por fora do SN";
             default -> codigo;
         };
+    }
+
+    /** Regime de apuracao do IBS/CBS pelo SN (regApIBSCBSSN, NT 009). */
+    private static String regimeApuracaoIbsCbs(String codigo) {
+        if (codigo == null) {
+            return null;
+        }
+        return switch (codigo) {
+            case "1" -> "IBS e CBS apurados pelo SN";
+            case "2" -> "CBS apurada pelo SN e IBS pelo regime regular";
+            case "3" -> "IBS e CBS apurados pelo regime regular";
+            default -> codigo;
+        };
+    }
+
+    /**
+     * Codigo da atividade do Simples Nacional (cAtvSN, NT 009). A NT 008 v1.03 cita as opcoes 07 a
+     * 14 e 99; a NT 009 v1.02 lista 90 para operacoes nao tributadas. As duas viram a mesma descricao.
+     */
+    private static String atividadeSimplesNacional(String codigo) {
+        if (codigo == null) {
+            return null;
+        }
+        String descricao = switch (codigo.replaceFirst("^0+(?=\\d)", "")) {
+            case "7" -> "Serviços com ISS tributados exclusivamente pelo Anexo III";
+            case "8" -> "Serviços contábeis com ISS fixo em guia municipal - Anexo III";
+            case "9" -> "Serviços sujeitos ao Fator R - Anexo III ou V";
+            case "10" -> "Transporte municipal de passageiros (subitem 16.01) - Anexo III";
+            case "11" -> "Locação de bens móveis e operações com intangíveis e direitos sem ISS - Anexo III";
+            case "12" -> "Construção civil (subitens 7.02 e 7.05) - Anexo III";
+            case "13" -> "Construção civil (subitens 7.02 e 7.05) - Anexo IV";
+            case "14" -> "Serviços - Anexo IV";
+            case "90", "99" -> "Operações não tributadas";
+            default -> null;
+        };
+        return descricao == null ? codigo : codigo + " - " + descricao;
     }
 
     private static String regimeEspecial(String codigo) {

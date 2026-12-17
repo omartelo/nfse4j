@@ -5,6 +5,24 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Alterado
+- **DANFSe segue a NT 008/2026 v1.03.01** (DANFSe Padrão, título "DANFSe v2.1"). Bloco novo
+  "Simples Nacional" (receita bruta e IBS/CBS apurados no SN, de `vReceitaBrutaSN` e `gTribSN`),
+  campo "Reg. Apur. Tributária pelo SN para IBS/CBS" (`regApIBSCBSSN`) no prestador, linha "Código da
+  Atividade do Simples Nacional" (`cAtvSN`) no serviço e opção `4 - Optante - Opção Pendente` do
+  `opSimpNac`. "Total Deduções/Reduções" passa a "Total de Ajustes (Deduções/Reduções)", com a fórmula
+  corrigida da v1.03.01 (`vAjusteBCISSQN` + `vCalcAjusteBCISSQN`); "Exclusões e Reduções" do IBS/CBS
+  passa a "Ajustes da Base de Cálculo". "Valor Líquido da NFS-e + IBS/CBS" mostra o `vLiq` quando a DPS
+  não tem o grupo `IBSCBS`. Informações complementares com "Inf. Obra - " e "Inf. Imóvel - " (Notas 9
+  e 10) e abreviação só do `xInfComp` no limite de 1997 caracteres. As tags do leiaute 1.02 (NT 009)
+  são lidas quando presentes; XMLs do leiaute 1.01 continuam gerando o mesmo conteúdo de antes. Os
+  construtores anteriores de `Danfse`, `Danfse.Pessoa`, `Danfse.Servico` e `Danfse.Valores` continuam
+  valendo. O DANFSe Especial (Anexo II) ainda não é gerado; ver `docs/nt008-checklist.md`.
+
+### Corrigido
+- **`vCalcReeRepRes` lido do lugar certo.** O XSD v1.01 define o campo em `infNFSe/IBSCBS/valores`,
+  mas o DANFSe o procurava em `infNFSe/valores`. Agora lê os dois caminhos.
+
 ## [0.6.1] - 2026-09-30
 
 ### Corrigido

@@ -1,6 +1,11 @@
-# Checklist de conformidade — NT 008/2026 v1.02 (Especificações Técnicas do DANFSe)
+# Checklist de conformidade — NT 008/2026 v1.03.01 (Especificações Técnicas do DANFSe)
 
-Fonte: [NT 008 v1.02, 14/07/2026 (PDF oficial)](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-20260714-v1-02.pdf).
+Fontes:
+- [NT 008 v1.03, 02/12/2026 (PDF oficial)](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-v1-03.pdf/@@display-file/file): campos do Simples Nacional no DANFSe Padrão, ajustes pontuais e DANFSe Especial (Anexo II).
+- NT 008 v1.03.01, 15/12/2026 ([página da documentação RTC](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc)): corrige a fórmula do "Total de Ajustes (Deduções/Reduções)" do ISSQN.
+- [NT 009 v1.02, 23/10/2026 (PDF oficial)](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-009-se-cgnfse-v1-02.pdf/@@display-file/file): leiaute 1.02, de onde vêm as tags novas (`vAjusteBC`, `regApIBSCBSSN`, `cAtvSN`, `gTribSN`, `vReceitaBrutaSN`). O SDK valida e emite no leiaute 1.01; o leitor do DANFSe aceita as tags do 1.02 quando presentes e mantém as do 1.01.
+
+Numeração das notas segue a v1.03.01 (a antiga Nota 5 virou Nota 6, e assim por diante).
 
 Legenda de status: ✅ implementado · 🟡 parcial · ❌ pendente
 
@@ -9,7 +14,7 @@ Legenda de status: ✅ implementado · 🟡 parcial · ❌ pendente
 | # | Requisito (item da NT) | Status |
 |---|---|---|
 | G1 | Campos representam o conteúdo das TAGs XML; **não imprimir informação que não conste do XML** (2.1) | ✅ |
-| G2 | Campos sem informação no XML → preencher com traço `-` (Nota 12) | ✅ |
+| G2 | Campos sem informação no XML → preencher com traço `-` (Nota 13) | ✅ |
 | G3 | Conteúdo que exceda o campo → reticências `...` (2.1, notas do 2.4.5) | ✅ |
 | G4 | **Página única obrigatória** (2.2) | ✅ (testado) |
 | G5 | A4 retrato mínimo, 210×297mm (2.2.1) | ✅ |
@@ -34,7 +39,7 @@ Legenda de status: ✅ implementado · 🟡 parcial · ❌ pendente
 | # | Requisito | Status |
 |---|---|---|
 | C1 | Canto esquerdo: logomarca oficial da NFS-e | ✅ |
-| C2 | Centro: "DANFSe v2.0" e abaixo "Documento Auxiliar da NFS-e", negrito, 9pt Arial | ✅ |
+| C2 | Centro: "DANFSe v2.1" e abaixo "Documento Auxiliar da NFS-e", negrito, 9pt Arial | ✅ |
 | C3 | Canto direito: Município do emitente (`xLocEmi` + UF) 8pt; "Ambiente Gerador" (`ambGer`) e "Tipo de Ambiente" (`tpAmb`) 6pt | ✅ |
 | C4 | Município do cabeçalho NÃO exibido quando item do cód. tributação nacional = 99 (2.4.5) | ✅ |
 | C5 | `tpAmb=2` → "NFS-e SEM VALIDADE JURÍDICA" negrito 9pt vermelho (M100/Y100) abaixo do título | ✅ (usa tpAmb, não ambGer) |
@@ -58,10 +63,10 @@ Legenda de status: ✅ implementado · 🟡 parcial · ❌ pendente
 | Data e Hora da emissão da DPS | `infDPS/dhEmi` | ✅ |
 | Emitente da NFS-e | `infDPS/tpEmit` (1=Prestador, 2=Tomador, 3=Intermediário) | ✅ |
 | Situação da NFS-e | `infNFSe/cStat` | ✅ descrições de `TStat` (100, 102, 103, 107) |
-| Finalidade | `infDPS/IBSCBS/finNFSe` (`-` quando ausente no leiaute 1.01) | ✅ descrição de `TSRTCFinNFSe` (0 = NFS-e regular) |
+| Finalidade | `infDPS/finNFSe` (v1.03) ou `infDPS/IBSCBS/finNFSe` (leiaute 1.01); `-` quando ausente | ✅ descrição de `TSRTCFinNFSe` (0 = NFS-e regular) |
 
 ### Prestador/Fornecedor (2.1.3) — `infDPS/prest`
-CNPJ/CPF/NIF ✅ · Inscrição Municipal ✅ · Telefone ✅ · Nome ✅ · Município/UF ✅ · Código IBGE/CEP ✅ · Endereço* ✅ · Email* ✅ · Simples Nacional (`opSimpNac`) ✅ · Regime de Apuração SN (`regApTribSN`) ✅
+CNPJ/CPF/NIF ✅ · Inscrição Municipal ✅ · Telefone ✅ · Nome ✅ · Município/UF ✅ · Código IBGE/CEP ✅ · Endereço* ✅ · Email* ✅ · Simples Nacional na Data de Competência (`opSimpNac`, inclui `4 - Optante - Opção Pendente` da NT 009) ✅ · Regime de Apuração Tributária pelo SN (`regApTribSN`) ✅ · **Reg. Apur. Tributária pelo SN para IBS/CBS** (`prest/regTrib/regApIBSCBSSN`, v1.03) ✅
 
 ### Tomador/Adquirente (2.1.4) — `infDPS/toma`
 Mesmos campos (sem SN) ✅ · Ausente → linha única "TOMADOR/ADQUIRENTE DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e" (Nota 2) ✅
@@ -79,6 +84,7 @@ Presente → bloco completo ✅ · Ausente → linha única "INTERMEDIÁRIO DA O
 | Código da NBS | `cServ/cNBS` (n.nnnn.nn.nn) | ✅ |
 | Local da Prestação / UF / País | `infNFSe/xLocPrestacao` + `serv/locPrest/cLocPrestacao` + `cPaisPrestacao` | ✅ UF derivada dos dois primeiros dígitos do código IBGE |
 | Descrição do Cód. Trib. (SEM label): se `xTribMun` ≠ "" usa municipal senão nacional (máx 170) | `infNFSe/xTribNac`/`xTribMun` | ✅ |
+| **Código da Atividade do Simples Nacional** (v1.03, linha suprimível, Nota 6) | `serv/cServ/cAtvSN` (máx 170) | ✅ códigos 07 a 14, 90 e 99 com descrição; outros saem só com o código |
 | Descrição do Serviço | `cServ/xDescServ` (máx 1300) | ✅ |
 
 ### Tributação Municipal ISSQN (2.1.8) — Nota 4: sem incidência → linha única "TRIBUTAÇÃO MUNICIPAL (ISSQN) - OPERAÇÃO NÃO SUJEITA AO ISSQN"
@@ -91,15 +97,15 @@ Presente → bloco completo ✅ · Ausente → linha única "INTERMEDIÁRIO DA O
 | Suspensão da Exigibilidade** | `tribMun/exigSusp/tpSusp` | ✅ |
 | Nº Processo Suspensão** | `exigSusp/nProcesso` | ✅ |
 | Benefício Municipal** | `infNFSe/valores/tpBM` | ✅ descrições de `TBMISSQN` (1 a 4) |
-| Cálculo do BM** | `vCalcBM` ou `vRedBCBM` | ✅ |
-| Total Deduções/Reduções** | `vDR`/`vCalcDR` + `vCalcReeRepRes` | ✅ |
+| Cálculo do BM** | `infNFSe/valores/vCalcBM`, `tribMun/BM/vCalcBM` ou `BM/vRedBCBM` | ✅ |
+| Total de Ajustes (Deduções/Reduções)** | v1.03.01: `infDPS/valores/vAjusteBC/vAjusteBCISSQN` + `infNFSe/valores/vCalcAjusteBCISSQN`. No leiaute 1.01: `vDR`/`vCalcDR` + `vCalcReeRepRes` (lido de `infNFSe/IBSCBS/valores`, onde o XSD v1.01 o define) | ✅ |
 | Desconto Incondicionado** | `valores/vDescIncond` | ✅ |
 | BC ISSQN | `infNFSe/valores/vBC` | ✅ |
 | Alíquota Aplicada | `infNFSe/valores/pAliqAplic` | ✅ |
 | Retenção do ISSQN | `tribMun/tpRetISSQN` | ✅ |
 | ISSQN Apurado | `infNFSe/valores/vISSQN` | ✅ |
 
-(** linha suprimível quando TODOS os campos da linha estão vazios — Nota 5)
+(** linha suprimível quando TODOS os campos da linha estão vazios — Nota 6)
 
 ### Tributação Federal exceto CBS (2.1.9)
 | Campo | XML / regra (v1.02!) | Status |
@@ -111,12 +117,23 @@ Presente → bloco completo ✅ · Ausente → linha única "INTERMEDIÁRIO DA O
 | COFINS – Débito Apuração Própria*** | `tpRetPisCofins=1` → `0,00`; senão → `vCofins` | ✅ |
 | Descrição Contrib. Sociais – Retidas | `tribFed/piscofins/tpRetPisCofins` (descrição, máx 35) | ✅ as 10 opções de `TSTipoRetPISCofins` (0 a 9) |
 
-(*** linha impressa para competência até o fim do ano-calendário 2026 — Nota 6)
+(*** linha impressa para competência até o fim do ano-calendário 2026 — Nota 7)
 
 ### Tributação IBS/CBS (2.1.10) — bloco condicional à presença de `IBSCBS`
-CST/cClassTrib ✅ · Indicador Operação + Cód. IBGE/Município/UF Incidência ✅ · Exclusões e Reduções da BC (soma `vDescIncond+vCalcReeRepRes+vISSQN+vPis+vCofins`) ✅ · BC após exclusões (`IBSCBS/valores/vBC`) ✅ · Reduções de alíquota (pRedAliqUF/Mun/CBS) ✅ · Alíquotas IBS UF/Mun ✅ · Alíq. efetivas + valores apurados Mun/UF ✅ · `vIBSTot` ✅ · `pCBS`/`pAliqEfetCBS`/`vCBS` ✅
+CST/cClassTrib ✅ · Indicador Operação + Cód. IBGE/Município/UF Incidência ✅ · Ajustes da Base de Cálculo (soma `vDescIncond + vCalcAjusteBCIBSCBS + vISSQN + vPis + vCofins + vAjusteBCIBSCBSComExt`, impressa sem sinal; no leiaute 1.01 `vCalcReeRepRes` no lugar de `vCalcAjusteBCIBSCBS`) ✅ · Base de Cálculo Após Ajustes (`IBSCBS/valores/vBC`) ✅ · Reduções de alíquota (pRedAliqUF/Mun/CBS) ✅ · Alíquotas IBS UF/Mun ✅ · Alíq. efetivas + valores apurados Mun/UF ✅ · `vIBSTot` ✅ · `pCBS`/`pAliqEfetCBS`/`vCBS` ✅
 
-### Valor Total da NFS-e (2.1.11)
+### Simples Nacional (2.1.11, novo na v1.03) — Nota 5: bloco suprimível quando o prestador não é optante
+| Campo | XML | Status |
+|---|---|---|
+| Receita Bruta no Simples Nacional | `infNFSe/IBSCBS/valores/vReceitaBrutaSN` | ✅ |
+| Alíq. Total do IBS no Simples Nacional | `IBSCBS/totCIBS/gTribSN/pIBSSN` | ✅ |
+| Valor Apurado do IBS no Simples Nacional | `gTribSN/vIBSSN` | ✅ |
+| Alíq. da CBS no Simples Nacional | `gTribSN/pCBSSN` | ✅ |
+| Valor Apurado da CBS no Simples Nacional | `gTribSN/vCBSSN` | ✅ |
+
+Bloco impresso para `opSimpNac` 2, 3 ou 4, ou quando o XML traz algum desses campos; linha de alíquotas e valores suprimida quando inteira vazia (Nota 6).
+
+### Valor Total da NFS-e (2.1.12)
 | Campo | XML | Status |
 |---|---|---|
 | Valor da Operação/Serviço | `valores/vServPrest/vServ` | ✅ |
@@ -125,17 +142,24 @@ CST/cClassTrib ✅ · Indicador Operação + Cód. IBGE/Município/UF Incidênci
 | Total das Retenções (ISSQN/Federais) | `infNFSe/valores/vTotalRet` | ✅ |
 | Valor Líquido da NFS-e | `infNFSe/valores/vLiq` | ✅ |
 | Total do IBS/CBS | `vIBSTot + vCBS` | ✅ |
-| Valor Líquido da NFS-e + IBS/CBS (sombreado) | `IBSCBS/totCIBS/vTotNF` | ✅ |
+| Valor Líquido da NFS-e + IBS/CBS (sombreado) | `IBSCBS/totCIBS/vTotNF`; sem grupo `IBSCBS` na DPS, `infNFSe/valores/vLiq` (v1.03) | ✅ |
 
-### Informações Complementares (2.1.12)
-União dos campos na ordem: Inf. Cont.; NFS-e Subst. (`chSubstda`, Nota 7); Doc. Ref.; Cod. Obra / Insc. Imob. (Nota 8); Cod. Evt. (Nota 9); Doc. Tec.; Núm. Ped.; Item Ped.; Inf. A. T. Mun. — separados por pipes ` | ` ✅
-- `inscImobFisc` lido dos dois caminhos do leiaute: `serv/obra/` e `IBSCBS/imovel/` (Nota 8) ✅
+### Informações Complementares (2.1.13)
+União dos campos na ordem: Inf. Cont.; NFS-e Subst. (`chSubstda`, Nota 8); Doc. Ref.; Inf. Obra - Cód. Obra / CIB / CEP / CEP Ext. (Nota 9); Inf. Imóvel - CIB / CEP (Nota 10); Insc. Imob.; Cod. Evt. (Nota 11); Doc. Tec.; Núm. Ped.; Item Ped.; Inf. A. T. Mun. — separados por pipes ` | ` ✅
+- `inscImobFisc` lido dos dois caminhos do leiaute: `serv/obra/` e `IBSCBS/imovel/` ✅
+- Limite de 1997 caracteres: só o `xInfComp` é abreviado com `...`, para os demais campos saírem completos (2.4.5) ✅
 - `xPed` (`serv/infoCompl/`) e `xItemPed` (`serv/infoCompl/gItemPed/`, até 99 ocorrências, unidas por vírgula) ✅
 - `xInfComp` prefixado por `Inf. Cont.: `, como os demais segmentos ✅
-**Obrigatório**: "Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: Federais: R$ ou % ; Estaduais: R$ ou % ; Municipais: R$ ou %" (`totTrib/vTotTrib*` ou `pTotTrib*` ou `pTotTribSN`, Nota 10) ✅
+**Obrigatório**: "Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: Federais: R$ ou % ; Estaduais: R$ ou % ; Municipais: R$ ou %" (`totTrib/vTotTrib*` ou `pTotTrib*` ou `pTotTribSN`, Nota 12; para optante: "Alíquota no Simples Nacional: x,xx%") ✅
 
-### Canhoto (2.1.13) — OPCIONAL (Nota 11)
+### Canhoto (2.1.14) — OPCIONAL (Nota 14)
 Não implementado (permitido pela NT — bloco opcional; altura devolvida às Informações Complementares, item 2.3.3) ✅
+
+## DANFSe Especial (Anexo II, item 3, novo na v1.03)
+
+| # | Requisito | Status |
+|---|---|---|
+| E1 | "DANFSe Especial v1.0" para os novos fatos geradores do IBS/CBS (operação não sujeita ao ISSQN: locação e cessão de imóveis, bens móveis, condomínios) | ❌ a NT não diz qual tag ou valor do XML escolhe o modelo especial (remete à NT 007) e os blocos dele dependem de grupos do leiaute 1.02 (NT 009) que o SDK ainda não emite nem valida |
 
 ## Outros (2.5)
 
