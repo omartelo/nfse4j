@@ -71,7 +71,9 @@ public final class DpsReemissao {
             base.prestador(),
             tomador,
             servico,
-            valores
+            valores,
+            null,
+            base.ibsCbs()
         );
         return new Dps(versao, inf);
     }

@@ -170,7 +170,6 @@ class DpsReemissaoTest {
             Arguments.of("subst", "<prest>",
                 "<subst><chSubstda>" + "1".repeat(50) + "</chSubstda><cMotivo>01</cMotivo></subst><prest>"),
             Arguments.of("interm", "<serv>", "<interm><CPF>99988877766</CPF><xNome>Intermediario</xNome></interm><serv>"),
-            Arguments.of("IBSCBS", "</infDPS>", "<IBSCBS><finNFSe>0</finNFSe><indFinal>0</indFinal></IBSCBS></infDPS>"),
             Arguments.of("cPaisPrestacao", "<cLocPrestacao>3550308</cLocPrestacao>", "<cPaisPrestacao>US</cPaisPrestacao>"),
             Arguments.of("cIntContrib", "</xDescServ>", "</xDescServ><cIntContrib>SERV-01</cIntContrib>"),
             Arguments.of("comExt", "</cServ>", "</cServ><comExt><mdPrestacao>1</mdPrestacao><tpMoeda>220</tpMoeda></comExt>"),

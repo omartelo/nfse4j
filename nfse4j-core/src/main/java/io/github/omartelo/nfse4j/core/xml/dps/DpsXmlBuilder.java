@@ -62,6 +62,7 @@ public final class DpsXmlBuilder {
         buildPessoa(parent, "toma", data.tomador());
         buildServico(parent, data.servico());
         buildValores(parent, data.valores());
+        buildIbsCbs(parent, data.ibsCbs());
     }
 
     private void buildSubstituicao(Element parent, Dps.Substituicao data) {
@@ -273,6 +274,20 @@ public final class DpsXmlBuilder {
         }
         append(totalTributos, "indTotTrib", data.indicadorTotalTributos());
         append(totalTributos, "pTotTribSN", percentage(data.percentualTotalTributosSimplesNacional()));
+    }
+
+    private void buildIbsCbs(Element parent, Dps.IbsCbs data) {
+        if (data == null) {
+            return;
+        }
+        Element ibsCbs = element(parent, "IBSCBS");
+        append(ibsCbs, "finNFSe", data.finalidade());
+        append(ibsCbs, "indFinal", data.consumoPessoal());
+        append(ibsCbs, "cIndOp", data.codigoIndicadorOperacao());
+        append(ibsCbs, "indDest", data.indicadorDestinatario());
+        Element situacaoTributaria = element(element(element(ibsCbs, "valores"), "trib"), "gIBSCBS");
+        append(situacaoTributaria, "CST", data.cst());
+        append(situacaoTributaria, "cClassTrib", data.codigoClassificacaoTributaria());
     }
 
     private static Element element(Element parent, String name) {
