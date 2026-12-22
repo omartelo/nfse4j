@@ -5,7 +5,7 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
-Próxima versão: 0.9.0.
+## [0.9.0] - 2026-12-22
 
 ### Adicionado
 - **`DpsXmlReader.readPartialForImport`: leitura de NFS-e para importação, nos leiautes 1.00, 1.01 e 1.02.**
@@ -305,7 +305,8 @@ Próxima versão: 0.9.0.
 - `nfse-cli` — CLI para humanos e agentes que rodam shell.
 - Homologação por padrão; produção exige confirmação explícita.
 
-[Não lançado]: https://github.com/omartelo/nfse4j/compare/v0.8.0...HEAD
+[Não lançado]: https://github.com/omartelo/nfse4j/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/omartelo/nfse4j/releases/tag/v0.9.0
 [0.8.0]: https://github.com/omartelo/nfse4j/releases/tag/v0.8.0
 [0.7.0]: https://github.com/omartelo/nfse4j/releases/tag/v0.7.0
 [0.6.1]: https://github.com/omartelo/nfse4j/releases/tag/v0.6.1
