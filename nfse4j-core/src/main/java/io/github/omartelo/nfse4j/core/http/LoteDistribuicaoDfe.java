@@ -36,7 +36,7 @@ public record LoteDistribuicaoDfe(StatusProcessamento statusProcessamento,
     }
 
     /**
-     * Documento do lote. A chave de acesso da NFS-e tem 50 digitos. {@code tipoDocumento} fica como
+     * Documento do lote. A chave de acesso da NFS-e tem 50 caracteres. {@code tipoDocumento} fica como
      * texto (NFSE, EVENTO, DPS, CNC...) para um tipo novo do ADN nao virar {@code null} em silencio.
      */
     public record Documento(@SerializedName("NSU") long nsu, String chaveAcesso, String tipoDocumento,

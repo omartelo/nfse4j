@@ -19,6 +19,13 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
   outro elemento do grupo continua recusado com `DpsXmlException`, agora nomeando o campo (ex.: `IBSCBS/dest`).
 - A `DpsXmlException` de valor inválido no XML de exemplo passa a trazer o motivo na própria mensagem.
 
+### Corrigido
+- Chave de acesso da NFS-e no formato da NT 009/2026 (letras maiúsculas no CNPJ e no código aleatório) é
+  aceita na consulta de eventos do DF-e e em `Dps.Substituicao`; o formato fica em `ChaveAcesso.PATTERN`.
+  As mensagens de chave inválida passam de "50 digitos" para "50 caracteres no formato da NT 009".
+  Cancelamento, análise fiscal, manifestação e substituição de nota com letras na chave **continuam
+  recusados** pela validação do XSD oficial v1.01, que só aceita dígitos.
+
 ## [0.7.0] - 2026-12-17
 
 ### Alterado

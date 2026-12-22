@@ -78,7 +78,7 @@ public final class NfseMcpServer {
                   "codigoClassificacaoTributaria":{"type":"string","pattern":"^[0-9]{6}$","description":"cClassTrib do IBS e da CBS."}
                 }},
                 "substituicao":{"type":"object","required":["chaveSubstituida","codigoMotivo"],"description":"So para SUBSTITUIR uma NFS-e JA EMITIDA (corrigir dados de uma nota autorizada). A nova nota leva a chave da original e a SEFIN CANCELA a original automaticamente (evento 105102); nao chame cancelar_nfse nela. Em producao isso cancela uma nota REAL. Omita para uma emissao normal.","properties":{
-                  "chaveSubstituida":{"type":"string","description":"Chave de acesso (50 digitos) da NFS-e ja emitida que sera substituida e cancelada."},
+                  "chaveSubstituida":{"type":"string","description":"Chave de acesso (50 caracteres) da NFS-e ja emitida que sera substituida e cancelada."},
                   "codigoMotivo":{"type":"string","enum":["01","02","03","04","05","99"],"description":"01 desenquadramento do Simples Nacional; 02 enquadramento no Simples Nacional; 03 inclusao retroativa de imunidade/isencao; 04 exclusao retroativa de imunidade/isencao; 05 rejeicao da NFS-e pelo tomador ou intermediario responsavel pelo recolhimento; 99 outros."},
                   "descricaoMotivo":{"type":"string","minLength":15,"maxLength":255,"description":"Descricao do motivo da substituicao (opcional; 15 a 255 caracteres)."}
                 }}
@@ -169,7 +169,7 @@ public final class NfseMcpServer {
             "Lista os eventos (cancelamento, manifestacao...) de uma NFS-e pela chave de acesso, via distribuicao de DF-e do ADN. Devolve so o resumo (nsu, tipo, tipoEvento); o XML de um evento sai por consultar_dfe com o nsu.",
             """
             {"type":"object","required":["chaveAcesso"],"properties":{
-              "chaveAcesso":{"type":"string","description":"Chave de acesso da NFS-e (50 digitos)."},
+              "chaveAcesso":{"type":"string","description":"Chave de acesso da NFS-e (50 caracteres)."},
               "ambiente":{"type":"string","enum":["homologacao","producao"],"default":"homologacao"},
               "caminhoCertificado":{"type":"string"},"senhaCertificado":{"type":"string"}
             }}""",
