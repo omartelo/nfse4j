@@ -5,6 +5,8 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.8.0] - 2026-12-22
+
 ### Adicionado
 - **Grupo `IBSCBS` na DPS, opcional, no leiaute 1.01.** `Dps.InfDps` ganha `ibsCbs` (`Dps.IbsCbs`), com o
   subconjunto da prestação de serviço comum: `finNFSe`, `indFinal` (opcional), `cIndOp`, `indDest`, `CST` e
@@ -290,7 +292,8 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 - `nfse-cli` — CLI para humanos e agentes que rodam shell.
 - Homologação por padrão; produção exige confirmação explícita.
 
-[Não lançado]: https://github.com/omartelo/nfse4j/compare/v0.7.0...HEAD
+[Não lançado]: https://github.com/omartelo/nfse4j/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/omartelo/nfse4j/releases/tag/v0.8.0
 [0.7.0]: https://github.com/omartelo/nfse4j/releases/tag/v0.7.0
 [0.6.1]: https://github.com/omartelo/nfse4j/releases/tag/v0.6.1
 [0.6.0]: https://github.com/omartelo/nfse4j/releases/tag/v0.6.0
