@@ -21,6 +21,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class DpsSubstituicaoTest {
     private static final String CHAVE_SUBSTITUIDA = "31129806212345678000195000000000000026061234567890";
+    // Formato da NT 009/2026: CNPJ alfanumerico nas posicoes 10-23 e codigo aleatorio nas 46-49.
+    private static final String CHAVE_ALFANUMERICA = "31298062212ABC34501DE350000000000123261200001A1B27";
     private static final String MOTIVO = "Desenquadramento do Simples Nacional";
 
     @TempDir
@@ -63,12 +65,25 @@ class DpsSubstituicaoTest {
         assertEquals(substituicao, dps(substituicao).infDps().withTipoAmbiente(1).substituicao());
     }
 
+    @Test
+    void aceitaChaveSubstituidaAlfanumerica() {
+        var substituicao = new Dps.Substituicao(CHAVE_ALFANUMERICA, "01", MOTIVO);
+
+        assertEquals(CHAVE_ALFANUMERICA, substituicao.chaveSubstituida());
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"", "123", "3112980621234567800019500000000000002606123456789A"})
+    @ValueSource(strings = {"", "123", "3112980621234567800019500000000000002606123456789A",
+        "31298062212abc34501de350000000000123261200001a1b27",
+        "31298062212ABC34501DE350000000000123261200001A1-27",
+        "31298062212ABC34501DE350000000000123261200001A1B2",
+        "31298062212ABC34501DE350000000000123261200001A1B277",
+        "3129806A212ABC34501DE350000000000123261200001A1B27",
+        "31298062212ABC34501DE35000000000012326120000XA1B27"})
     void recusaChaveSubstituidaForaDoFormato(String chave) {
         var ex = assertThrows(IllegalArgumentException.class, () -> new Dps.Substituicao(chave, "01", MOTIVO));
 
-        assertTrue(ex.getMessage().contains("50 digitos"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("50 caracteres"), ex.getMessage());
     }
 
     @Test

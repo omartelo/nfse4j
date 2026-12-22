@@ -1,5 +1,6 @@
 package io.github.omartelo.nfse4j.core.xml.dps;
 
+import io.github.omartelo.nfse4j.core.ChaveAcesso;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -61,8 +62,8 @@ public record Dps(String versao, InfDps infDps) {
 
     /**
      * subst: a DPS substitui a NFS-e {@code chaveSubstituida}; a SEFIN cancela a original gerando o evento
-     * 105102. Dominios do TCSubstituicao (XSD DPS v1.01): chave com 50 digitos, codigo 01-05 ou 99 e
-     * descricao opcional de 15 a 255 caracteres.
+     * 105102. Dominios do TCSubstituicao (XSD DPS v1.01): codigo 01-05 ou 99 e descricao opcional de 15 a
+     * 255 caracteres. A chave segue {@link ChaveAcesso#PATTERN}, mas o XSD v1.01 ainda recusa a que tem letras.
      *
      * @throws IllegalArgumentException se algum campo sair do dominio do XSD
      */
@@ -72,9 +73,10 @@ public record Dps(String versao, InfDps infDps) {
         private static final int DESCRICAO_MOTIVO_MAX = 255;
 
         public Substituicao {
-            if (chaveSubstituida == null || !chaveSubstituida.matches("[0-9]{50}")) {
+            if (chaveSubstituida == null || !ChaveAcesso.PATTERN.matcher(chaveSubstituida).matches()) {
                 throw new IllegalArgumentException(
-                    "chaveSubstituida deve ter 50 digitos (recebido: " + chaveSubstituida + ").");
+                    "chaveSubstituida deve ter 50 caracteres no formato da NT 009 (recebido: " + chaveSubstituida
+                        + ").");
             }
             if (codigoMotivo == null || !CODIGOS_MOTIVO.contains(codigoMotivo)) {
                 throw new IllegalArgumentException("codigoMotivo da substituicao deve ser um de: "

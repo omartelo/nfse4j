@@ -3,6 +3,7 @@ package io.github.omartelo.nfse4j.core.http;
 import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import io.github.omartelo.nfse4j.core.ChaveAcesso;
 import io.github.omartelo.nfse4j.core.NfseContext;
 import io.github.omartelo.nfse4j.core.http.LoteDistribuicaoDfe.Documento;
 import io.github.omartelo.nfse4j.core.http.LoteDistribuicaoDfe.StatusProcessamento;
@@ -31,7 +32,6 @@ public final class DistribuicaoDfeClient {
         .create();
     // CNPJ alfanumerico (IN RFB 2.229/2024): 12 posicoes alfanumericas + 2 digitos verificadores.
     private static final Pattern CNPJ = Pattern.compile("[A-Z0-9]{12}[0-9]{2}");
-    private static final Pattern CHAVE_ACESSO = Pattern.compile("[0-9]{50}");
     private static final int LIMITE_CORPO_NA_MENSAGEM = 300;
 
     private final NfseHttpClient httpClient;
@@ -59,11 +59,12 @@ public final class DistribuicaoDfeClient {
         return consultar("/DFe/" + exigirNsu(nsu) + parametroCnpj("?", cnpjConsulta));
     }
 
-    /** Eventos vinculados a uma chave de acesso de 50 digitos. */
+    /** Eventos vinculados a uma chave de acesso de 50 caracteres. */
     public LoteDistribuicaoDfe consultarEventos(String chaveAcesso) {
         Objects.requireNonNull(chaveAcesso, "chaveAcesso is required");
-        if (!CHAVE_ACESSO.matcher(chaveAcesso).matches()) {
-            throw new IllegalArgumentException("Chave de acesso da NFS-e deve ter 50 digitos: " + chaveAcesso);
+        if (!ChaveAcesso.PATTERN.matcher(chaveAcesso).matches()) {
+            throw new IllegalArgumentException(
+                "Chave de acesso da NFS-e deve ter 50 caracteres no formato da NT 009: " + chaveAcesso);
         }
         return consultar("/NFSe/" + chaveAcesso + "/Eventos");
     }

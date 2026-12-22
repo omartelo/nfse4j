@@ -194,7 +194,7 @@ public final class NfseRunner {
     }
 
     /**
-     * Eventos da distribuicao de DF-e do ADN vinculados a uma chave de acesso de 50 digitos. Devolve so o
+     * Eventos da distribuicao de DF-e do ADN vinculados a uma chave de acesso de 50 caracteres. Devolve so o
      * resumo; o XML de cada evento sai por {@link #consultarDfe} pelo NSU. Nenhum evento vira lista vazia.
      *
      * @throws DistribuicaoDfeException se o ADN rejeitar a consulta ou devolver status desconhecido
