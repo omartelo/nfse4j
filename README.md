@@ -225,12 +225,36 @@ domínios do XSD são validados ao montar o `Dps.Substituicao`.
 Em produção, emitir uma substituta **cancela uma nota real** e exige a mesma confirmação explícita das
 outras emissões.
 
+## IBS/CBS na DPS
+
+O grupo `IBSCBS` é opcional e só existe na versão `1.01` da DPS. Como o padrão de `versaoDps` é `1.00`,
+informe `"1.01"`: com outra versão a montagem falha, sem trocar a versão em silêncio.
+
+```java
+var request = new EmitirNfseRequest("1.01", /* ...dados da nota, com servico.codigoNbs... */)
+    .withIbsCbs(new EmitirNfseRequest.IbsCbsRequest(
+        0,                 // finNFSe: 0 = NFS-e regular
+        null,              // indFinal: 0, 1 ou null (omitido)
+        cIndOp,            // 6 dígitos
+        0,                 // indDest: 0 = o destinatário é o próprio tomador
+        cst,               // 3 dígitos
+        cClassTrib));      // 6 dígitos
+```
+
+No JSON da CLI e no `dados` do MCP é o objeto `ibsCbs` (`finalidade`, `consumoPessoal`,
+`codigoIndicadorOperacao`, `indicadorDestinatario`, `cst`, `codigoClassificacaoTributaria`).
+
+**O SDK não escolhe CST, cClassTrib nem cIndOp**: não há valor padrão, e só o formato do XSD é conferido. As
+regras de negócio ficam com a SEFIN, como a NBS obrigatória com o grupo (E0322) e o cClassTrib começar pelo CST
+(E0959). O modelo cobre a prestação de serviço comum; `tpOper`, `gRefNFSe`, `tpEnteGov`, `dest`, `imovel`,
+`gReeRepRes`, `cCredPres`, `gTribRegular` e `gDif` ainda não são gerados.
+
 ## Emitir a partir de uma nota de exemplo
 
 O fluxo mais simples para quem já emite: aponte uma nota anterior (XML de DPS ou NFS-e) e troque só o que muda. O `DpsXmlReader` lê o exemplo, o `DpsReemissao` aplica os overrides (novo número, tomador, descrição, valor) e regenera o `Id` da DPS.
 
 Para não emitir uma nota diferente da original sem aviso, a reemissão recusa:
-- exemplo com grupo da DPS que o modelo não cobre (`subst`, `interm`, `IBSCBS`, `comExt`, `obra`, `atvEvento`, `infoCompl` com algo além do `xInfComp`, entre outros);
+- exemplo com grupo da DPS que o modelo não cobre (`subst`, `interm`, `comExt`, `obra`, `atvEvento`, `infoCompl` com algo além do `xInfComp`, entre outros) ou com campo do `IBSCBS` fora do [subconjunto suportado](#ibscbs-na-dps);
 - troca de valor quando o exemplo tem valores em R$ calculados sobre o valor original (`vDR`, valores dos documentos de dedução, descontos, PIS/COFINS, retenções federais, `vTotTrib` etc.). Percentuais são copiados.
 
 Trocar o tomador substitui o grupo `toma` inteiro: nada do tomador do exemplo (IM, endereço, NIF etc.) passa para o novo.

@@ -14,6 +14,8 @@ import java.time.OffsetDateTime;
  * aqui: a SDK ajusta conforme o ambiente do contexto na hora de emitir.
  *
  * <p>Com {@code substituicao}, a nota emitida substitui uma NFS-e ja emitida e a SEFIN cancela a original.
+ *
+ * <p>{@code ibsCbs} exige {@code versaoDps} "1.01" informada: o padrao "1.00" nao e trocado.
  */
 public record EmitirNfseRequest(
     String versaoDps,
@@ -26,8 +28,26 @@ public record EmitirNfseRequest(
     TomadorRequest tomador,
     ServicoRequest servico,
     TributacaoRequest tributacao,
-    SubstituicaoRequest substituicao
+    SubstituicaoRequest substituicao,
+    IbsCbsRequest ibsCbs
 ) {
+
+    public EmitirNfseRequest(
+        String versaoDps,
+        String codigoMunicipio,
+        String serie,
+        Long numero,
+        LocalDate dataCompetencia,
+        BigDecimal valorServico,
+        PrestadorRequest prestador,
+        TomadorRequest tomador,
+        ServicoRequest servico,
+        TributacaoRequest tributacao,
+        SubstituicaoRequest substituicao
+    ) {
+        this(versaoDps, codigoMunicipio, serie, numero, dataCompetencia, valorServico, prestador, tomador, servico,
+            tributacao, substituicao, null);
+    }
 
     public EmitirNfseRequest(
         String versaoDps,
@@ -47,7 +67,12 @@ public record EmitirNfseRequest(
 
     public EmitirNfseRequest withSubstituicao(SubstituicaoRequest novaSubstituicao) {
         return new EmitirNfseRequest(versaoDps, codigoMunicipio, serie, numero, dataCompetencia, valorServico,
-            prestador, tomador, servico, tributacao, novaSubstituicao);
+            prestador, tomador, servico, tributacao, novaSubstituicao, ibsCbs);
+    }
+
+    public EmitirNfseRequest withIbsCbs(IbsCbsRequest novoIbsCbs) {
+        return new EmitirNfseRequest(versaoDps, codigoMunicipio, serie, numero, dataCompetencia, valorServico,
+            prestador, tomador, servico, tributacao, substituicao, novoIbsCbs);
     }
 
     public Dps toDps(String cpfCnpjCertificado) {
@@ -77,7 +102,8 @@ public record EmitirNfseRequest(
                 tomadorDps(),
                 servicoDps(municipio),
                 new Dps.Valores(required(valorServico, "valorServico"), tributacaoDps()),
-                substituicaoDps()
+                substituicaoDps(),
+                ibsCbsDps()
             )
         );
     }
@@ -181,6 +207,20 @@ public record EmitirNfseRequest(
             substituicao.chaveSubstituida(), substituicao.codigoMotivo(), substituicao.descricaoMotivo());
     }
 
+    private Dps.IbsCbs ibsCbsDps() {
+        if (ibsCbs == null) {
+            return null;
+        }
+        return new Dps.IbsCbs(
+            ibsCbs.finalidade(),
+            ibsCbs.consumoPessoal(),
+            ibsCbs.codigoIndicadorOperacao(),
+            ibsCbs.indicadorDestinatario(),
+            ibsCbs.cst(),
+            ibsCbs.codigoClassificacaoTributaria()
+        );
+    }
+
     private static String required(String value, String field) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(field + " e obrigatorio.");
@@ -263,5 +303,16 @@ public record EmitirNfseRequest(
     }
 
     public record SubstituicaoRequest(String chaveSubstituida, String codigoMotivo, String descricaoMotivo) {
+    }
+
+    /** Os campos e dominios sao os de {@link Dps.IbsCbs}. */
+    public record IbsCbsRequest(
+        Integer finalidade,
+        Integer consumoPessoal,
+        String codigoIndicadorOperacao,
+        Integer indicadorDestinatario,
+        String cst,
+        String codigoClassificacaoTributaria
+    ) {
     }
 }

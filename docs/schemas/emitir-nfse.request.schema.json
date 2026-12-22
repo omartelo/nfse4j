@@ -73,6 +73,20 @@
         {"required": ["percentualTotalTributosSimplesNacional"]}
       ],
       "additionalProperties": false
+    },
+    "ibsCbs": {
+      "type": "object",
+      "required": ["finalidade", "codigoIndicadorOperacao", "indicadorDestinatario", "cst", "codigoClassificacaoTributaria"],
+      "description": "Grupo IBSCBS da DPS. Exige versaoDps 1.01.",
+      "properties": {
+        "finalidade": {"type": "integer", "enum": [0]},
+        "consumoPessoal": {"type": "integer", "enum": [0, 1]},
+        "codigoIndicadorOperacao": {"type": "string", "pattern": "^[0-9]{6}$"},
+        "indicadorDestinatario": {"type": "integer", "enum": [0, 1]},
+        "cst": {"type": "string", "pattern": "^[0-9]{3}$"},
+        "codigoClassificacaoTributaria": {"type": "string", "pattern": "^[0-9]{6}$"}
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.omartelo.nfse4j.core.api.EmitirNfseRequest.IbsCbsRequest;
 import io.github.omartelo.nfse4j.core.api.EmitirNfseRequest.PrestadorRequest;
 import io.github.omartelo.nfse4j.core.api.EmitirNfseRequest.ServicoRequest;
 import io.github.omartelo.nfse4j.core.api.EmitirNfseRequest.SubstituicaoRequest;
@@ -160,6 +161,44 @@ class EmitirNfseRequestTest {
     }
 
     @Test
+    void mapeiaIbsCbsParaDps() {
+        Dps dps = comVersao("1.01").withIbsCbs(IBS_CBS).toDps("99999999000191");
+
+        assertEquals(new Dps.IbsCbs(0, 1, "100301", 0, "000", "000001"), dps.infDps().ibsCbs());
+    }
+
+    @Test
+    void semIbsCbsDpsFicaSemOGrupo() {
+        assertNull(valida().toDps("99999999000191").infDps().ibsCbs());
+    }
+
+    @Test
+    void ibsCbsComVersaoPadraoFalhaEmVezDeTrocarAVersao() {
+        EmitirNfseRequest req = valida().withIbsCbs(IBS_CBS);
+
+        var ex = assertThrows(IllegalArgumentException.class, () -> req.toDps("99999999000191"));
+        assertTrue(ex.getMessage().contains("exige versao 1.01 na DPS (recebido: 1.00)"), ex.getMessage());
+    }
+
+    @Test
+    void ibsCbsESubstituicaoNaoSeSobrescrevem() {
+        var substituicao = new SubstituicaoRequest(CHAVE_SUBSTITUIDA, "99", null);
+
+        EmitirNfseRequest ibsCbsAntes = valida().withIbsCbs(IBS_CBS).withSubstituicao(substituicao);
+        EmitirNfseRequest ibsCbsDepois = valida().withSubstituicao(substituicao).withIbsCbs(IBS_CBS);
+
+        assertEquals(IBS_CBS, ibsCbsAntes.ibsCbs());
+        assertEquals(ibsCbsAntes, ibsCbsDepois);
+    }
+
+    private static EmitirNfseRequest comVersao(String versaoDps) {
+        EmitirNfseRequest base = valida();
+        return new EmitirNfseRequest(versaoDps, base.codigoMunicipio(), base.serie(), base.numero(),
+            base.dataCompetencia(), base.valorServico(), base.prestador(), base.tomador(), base.servico(),
+            base.tributacao());
+    }
+
+    @Test
     void mapeiaInformacoesComplementaresParaDps() {
         String texto = "O MEI não está sujeito à retenção de ISS (Resolução CGSN 140/2018, art. 103, IV)";
 
@@ -190,5 +229,7 @@ class EmitirNfseRequestTest {
             new TributacaoRequest(1, 1, 0, null));
     }
 
+    // Codigos so para exercitar o formato do XSD; nao sao orientacao fiscal.
+    private static final IbsCbsRequest IBS_CBS = new IbsCbsRequest(0, 1, "100301", 0, "000", "000001");
     private static final String CHAVE_SUBSTITUIDA = "35503082123456780001990000000000000050261234567890";
 }

@@ -5,6 +5,20 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Grupo `IBSCBS` na DPS, opcional, no leiaute 1.01.** `Dps.InfDps` ganha `ibsCbs` (`Dps.IbsCbs`), com o
+  subconjunto da prestação de serviço comum: `finNFSe`, `indFinal` (opcional), `cIndOp`, `indDest`, `CST` e
+  `cClassTrib`. Os domínios do XSD v1.01 são validados na construção e nenhum código tem valor padrão: quem
+  chama informa. DPS com o grupo e versão diferente de `1.01` falha com `IllegalArgumentException` (regra
+  E0854 da SEFIN). Sem o grupo, o XML gerado não muda, e os construtores anteriores continuam valendo. SDK:
+  `EmitirNfseRequest.ibsCbs` / `withIbsCbs`; no JSON da CLI e no `dados` do MCP, o objeto `ibsCbs`. Ficam de
+  fora `tpOper`, `gRefNFSe`, `tpEnteGov`, `dest`, `imovel`, `gReeRepRes`, `cCredPres`, `gTribRegular` e `gDif`.
+
+### Alterado
+- **Nota de exemplo com `IBSCBS` passa a ser lida e reemitida** quando o grupo só tem os campos acima. Qualquer
+  outro elemento do grupo continua recusado com `DpsXmlException`, agora nomeando o campo (ex.: `IBSCBS/dest`).
+- A `DpsXmlException` de valor inválido no XML de exemplo passa a trazer o motivo na própria mensagem.
+
 ## [0.7.0] - 2026-12-17
 
 ### Alterado

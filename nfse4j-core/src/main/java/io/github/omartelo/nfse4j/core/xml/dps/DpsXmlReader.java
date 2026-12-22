@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -28,9 +29,14 @@ public final class DpsXmlReader {
      * eles descartaria os dados em silencio e a nota reemitida sairia diferente da original.
      */
     private static final List<String> GRUPOS_NAO_SUPORTADOS = List.of(
-        "cMotivoEmisTI", "chNFSeRej", "subst", "interm", "IBSCBS",
+        "cMotivoEmisTI", "chNFSeRej", "subst", "interm",
         "cPaisPrestacao", "cIntContrib", "comExt", "obra", "atvEvento",
         "infoCompl/idDocTec", "infoCompl/docRef", "infoCompl/xPed", "infoCompl/gItemPed"
+    );
+
+    /** Tudo o que {@link Dps.IbsCbs} representa; qualquer outro elemento do IBSCBS e recusado. */
+    private static final Set<String> ELEMENTOS_IBSCBS_SUPORTADOS = Set.of(
+        "finNFSe", "indFinal", "cIndOp", "indDest", "valores", "trib", "gIBSCBS", "CST", "cClassTrib"
     );
 
     private DpsXmlReader() {
@@ -60,24 +66,61 @@ public final class DpsXmlReader {
                 prestador(firstByLocalName(infDps, "prest")),
                 tomador(firstByLocalName(infDps, "toma")),
                 servico(firstByLocalName(infDps, "serv")),
-                valores(firstByLocalName(infDps, "valores"))
+                valores(firstByLocalName(infDps, "valores")),
+                null,
+                ibsCbs(firstByLocalName(infDps, "IBSCBS"))
             );
             return new Dps(versao, inf);
         } catch (DpsXmlException exception) {
             throw exception;
+        } catch (IllegalArgumentException exception) {
+            throw new DpsXmlException(
+                "Nao foi possivel ler o XML de exemplo da DPS: " + exception.getMessage(), exception);
         } catch (Exception exception) {
             throw new DpsXmlException("Nao foi possivel ler o XML de exemplo da DPS.", exception);
         }
     }
 
     private static void recusarGruposNaoSuportados(Element infDps) {
-        List<String> presentes = GRUPOS_NAO_SUPORTADOS.stream()
+        List<String> presentes = new ArrayList<>(GRUPOS_NAO_SUPORTADOS.stream()
             .filter(caminho -> byPath(infDps, caminho) != null)
-            .toList();
+            .toList());
+        Element ibsCbs = firstByLocalName(infDps, "IBSCBS");
+        if (ibsCbs != null) {
+            adicionarNaoSuportadosDoIbsCbs(presentes, ibsCbs);
+        }
         if (!presentes.isEmpty()) {
             throw new DpsXmlException("Exemplo contem grupos que a reemissao nao suporta e seriam perdidos: "
                 + String.join(", ", presentes) + ".");
         }
+    }
+
+    private static void adicionarNaoSuportadosDoIbsCbs(List<String> presentes, Element grupo) {
+        NodeList children = grupo.getChildNodes();
+        for (int index = 0; index < children.getLength(); index++) {
+            if (!(children.item(index) instanceof Element element)) {
+                continue;
+            }
+            if (ELEMENTOS_IBSCBS_SUPORTADOS.contains(localName(element))) {
+                adicionarNaoSuportadosDoIbsCbs(presentes, element);
+            } else {
+                presentes.add("IBSCBS/" + localName(element));
+            }
+        }
+    }
+
+    private static Dps.IbsCbs ibsCbs(Element ibsCbs) {
+        if (ibsCbs == null) {
+            return null;
+        }
+        return new Dps.IbsCbs(
+            integerOrNull(text(ibsCbs, "finNFSe")),
+            integerOrNull(text(ibsCbs, "indFinal")),
+            text(ibsCbs, "cIndOp"),
+            integerOrNull(text(ibsCbs, "indDest")),
+            text(ibsCbs, "CST"),
+            text(ibsCbs, "cClassTrib")
+        );
     }
 
     private static Dps.Prestador prestador(Element prest) {
