@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -38,6 +39,14 @@ public final class DpsXmlReader {
     private static final Set<String> ELEMENTOS_IBSCBS_SUPORTADOS = Set.of(
         "finNFSe", "indFinal", "cIndOp", "indDest", "valores", "trib", "gIBSCBS", "CST", "cClassTrib"
     );
+
+    // Dominios do XSD (tiposSimples) iguais nas versoes 1.00, 1.01 e 1.02, menos o da serie, que so na 1.00
+    // aceita letras: aqui vale o mais amplo, porque a leitura para importacao nao confere a versao.
+    private static final Pattern TIPO_AMBIENTE = Pattern.compile("[12]");
+    private static final Pattern TIPO_EMITENTE = Pattern.compile("[123]");
+    private static final Pattern SERIE = Pattern.compile(".{1,5}");
+    private static final Pattern NUMERO_DPS = Pattern.compile("[1-9][0-9]{0,14}");
+    private static final Pattern VALOR = Pattern.compile("0|0\\.[0-9]{2}|[1-9][0-9]{0,14}(\\.[0-9]{2})?");
 
     private DpsXmlReader() {
     }
@@ -79,6 +88,58 @@ public final class DpsXmlReader {
         } catch (Exception exception) {
             throw new DpsXmlException("Nao foi possivel ler o XML de exemplo da DPS.", exception);
         }
+    }
+
+    /**
+     * Le, para importacao, a DPS de uma nota ja emitida nos leiautes 1.00, 1.01 e 1.02. O resultado e
+     * PARCIAL e nao serve para reemitir: o que {@link Dps.InfDps} nao representa e ignorado sem aviso, e
+     * {@code ibsCbs} e {@code substituicao} voltam sempre nulos, mesmo quando a nota tem os grupos. Por isso
+     * devolve {@link Dps.InfDps}, que {@link DpsReemissao} nao aceita. Para reemitir, use {@link #read}.
+     *
+     * <p>A versao do leiaute nao e conferida. Os demais campos ausentes no XML voltam nulos.
+     *
+     * @throws DpsXmlException se faltar infDPS, ou se tpAmb, serie, nDPS, tpEmit ou vServ estiver ausente ou
+     *     fora do dominio do XSD
+     */
+    public static Dps.InfDps readPartialForImport(String xml) {
+        Objects.requireNonNull(xml, "xml is required");
+        try {
+            Element infDps = firstByLocalName(parse(xml).getDocumentElement(), "infDPS");
+            if (infDps == null) {
+                throw new DpsXmlException("XML nao contem elemento infDPS.");
+            }
+            Element valores = child(infDps, "valores");
+            exigirNoDominio("vServ", text(valores, "vServ"), VALOR);
+
+            return new Dps.InfDps(
+                attr(infDps, "Id"),
+                Integer.parseInt(exigirNoDominio("tpAmb", childText(infDps, "tpAmb"), TIPO_AMBIENTE)),
+                offsetOrNull(childText(infDps, "dhEmi")),
+                childText(infDps, "verAplic"),
+                exigirNoDominio("serie", childText(infDps, "serie"), SERIE),
+                Long.parseLong(exigirNoDominio("nDPS", childText(infDps, "nDPS"), NUMERO_DPS)),
+                dateOrNull(childText(infDps, "dCompet")),
+                Integer.parseInt(exigirNoDominio("tpEmit", childText(infDps, "tpEmit"), TIPO_EMITENTE)),
+                childText(infDps, "cLocEmi"),
+                prestador(child(infDps, "prest")),
+                tomador(child(infDps, "toma")),
+                servico(child(infDps, "serv")),
+                valores(valores)
+            );
+        } catch (DpsXmlException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new DpsXmlException(
+                "Nao foi possivel ler a DPS para importacao: " + exception.getMessage(), exception);
+        }
+    }
+
+    private static String exigirNoDominio(String campo, String valor, Pattern dominio) {
+        if (valor == null || !dominio.matcher(valor).matches()) {
+            throw new DpsXmlException(
+                "Campo obrigatorio " + campo + " da DPS ausente ou invalido (recebido: " + valor + ").");
+        }
+        return valor;
     }
 
     private static void recusarGruposNaoSuportados(Element infDps) {
@@ -383,6 +444,14 @@ public final class DpsXmlReader {
         return elements;
     }
 
+    private static Element child(Element scope, String localName) {
+        return childrenByLocalName(scope, localName).stream().findFirst().orElse(null);
+    }
+
+    private static String childText(Element scope, String localName) {
+        return textOf(child(scope, localName));
+    }
+
     /** Resolve um caminho de local names separados por '/', cada passo com {@link #firstByLocalName}. */
     private static Element byPath(Element scope, String path) {
         Element current = scope;
@@ -394,7 +463,10 @@ public final class DpsXmlReader {
 
     /** Texto do primeiro descendente com o local name informado, ou null. */
     private static String text(Element scope, String localName) {
-        Element element = firstByLocalName(scope, localName);
+        return textOf(firstByLocalName(scope, localName));
+    }
+
+    private static String textOf(Element element) {
         if (element == null) {
             return null;
         }

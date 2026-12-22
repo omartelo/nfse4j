@@ -5,6 +5,19 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+Próxima versão: 0.9.0.
+
+### Adicionado
+- **`DpsXmlReader.readPartialForImport`: leitura de NFS-e para importação, nos leiautes 1.00, 1.01 e 1.02.**
+  Não recusa grupo que o modelo não representa (`subst`, `interm`, `obra`, `dest`, `IBSCBS` etc.) nem confere
+  a versão. O resultado é parcial e não serve para reemitir: `ibsCbs` e `substituicao` voltam nulos, e o retorno
+  é `Dps.InfDps`, que o `DpsReemissao` não aceita. `tpAmb`, `serie`, `nDPS`, `tpEmit` ou `vServ` ausente ou
+  inválido falha com `DpsXmlException` com o nome do campo. O `read`, usado na reemissão, não muda.
+
+### Corrigido
+- DANFSe de nota no leiaute 1.02 mostra o destinatário (`dest`) e o CST/cClassTrib do IBS/CBS, que esse leiaute
+  mudou de lugar. O DANFSe de notas 1.00 e 1.01 não muda.
+
 ## [0.8.0] - 2026-12-22
 
 ### Adicionado

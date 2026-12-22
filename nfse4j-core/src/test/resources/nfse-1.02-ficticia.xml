@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NFSe versao="1.02" xmlns="http://www.sped.fazenda.gov.br/nfse">
+  <infNFSe Id="NFS355030822123456780001990000000000043270112345A7K28">
+    <xLocEmi>Sao Paulo</xLocEmi>
+    <xLocPrestacao>Campinas</xLocPrestacao>
+    <nNFSe>43</nNFSe>
+    <cLocIncid>3550308</cLocIncid>
+    <xLocIncid>Sao Paulo</xLocIncid>
+    <xTribNac>Servico de teste.</xTribNac>
+    <verAplic>Sefin_teste</verAplic>
+    <ambGer>2</ambGer>
+    <tpEmis>1</tpEmis>
+    <procEmi>2</procEmi>
+    <cStat>100</cStat>
+    <dhProc>2027-01-05T10:15:30-03:00</dhProc>
+    <nDFSe>130743</nDFSe>
+    <emit>
+      <CNPJ>12345678000199</CNPJ>
+      <xNome>EMITENTE EXEMPLO LTDA</xNome>
+      <enderNac>
+        <xLgr>Rua do Emitente</xLgr>
+        <nro>1</nro>
+        <xBairro>Bairro do Emitente</xBairro>
+        <cMun>3550308</cMun>
+        <UF>SP</UF>
+        <CEP>01000001</CEP>
+      </enderNac>
+      <fone>1130000001</fone>
+      <email>emitente@example.test</email>
+    </emit>
+    <emitRepres>
+      <indRepresentacao>1</indRepresentacao>
+      <CNPJ>22222222000122</CNPJ>
+    </emitRepres>
+    <valores>
+      <vCalcAjusteBCISSQN>5.00</vCalcAjusteBCISSQN>
+      <vBC>1400.00</vBC>
+      <vLiq>1450.00</vLiq>
+    </valores>
+    <IBSCBS>
+      <cLocalidadeIncid>3550308</cLocalidadeIncid>
+      <xLocalidadeIncid>Sao Paulo</xLocalidadeIncid>
+      <valores>
+        <vBC>1390.00</vBC>
+        <uf><pIBSUF>0.05</pIBSUF><pAliqEfetUF>0.05</pAliqEfetUF></uf>
+        <mun><pIBSMun>0.05</pIBSMun><pAliqEfetMun>0.05</pAliqEfetMun></mun>
+        <fed><pCBS>8.70</pCBS><pAliqEfetCBS>8.70</pAliqEfetCBS></fed>
+      </valores>
+      <totCIBS>
+        <vTotNF>1632.00</vTotNF>
+        <gIBS>
+          <vIBSTot>1.50</vIBSTot>
+          <gIBSUFTot><vIBSUF>0.75</vIBSUF></gIBSUFTot>
+          <gIBSMunTot><vIBSMun>0.75</vIBSMun></gIBSMunTot>
+        </gIBS>
+        <gCBS><vCBS>130.50</vCBS></gCBS>
+      </totCIBS>
+    </IBSCBS>
+    <DPS versao="1.02">
+      <infDPS Id="DPS355030821234567800019970000000000000000052">
+        <tpAmb>1</tpAmb>
+        <dhEmi>2027-01-05T10:15:00-03:00</dhEmi>
+        <verAplic>Emissor_teste</verAplic>
+        <serie>70000</serie>
+        <nDPS>52</nDPS>
+        <dCompet>2027-01-04</dCompet>
+        <tpEmit>1</tpEmit>
+        <finNFSe>0</finNFSe>
+        <cLocEmi>3550308</cLocEmi>
+        <subst>
+          <chSubstda>355030822123456780001990000000000042270112345B7K28</chSubstda>
+          <cMotivo>99</cMotivo>
+          <xMotivo>Motivo ficticio de teste</xMotivo>
+        </subst>
+        <prest>
+          <CNPJ>12345678000199</CNPJ>
+          <fone>1130000002</fone>
+          <email>prestador@example.test</email>
+          <regTrib>
+            <opSimpNac>1</opSimpNac>
+            <regEspTrib>0</regEspTrib>
+          </regTrib>
+        </prest>
+        <toma>
+          <CNPJ>98765432000188</CNPJ>
+          <xNome>TOMADOR EXEMPLO SA</xNome>
+          <end>
+            <endNac><cMun>3509502</cMun><CEP>13000003</CEP></endNac>
+            <xLgr>Rua do Tomador</xLgr>
+            <nro>3</nro>
+            <xCpl>Sala 3</xCpl>
+            <xBairro>Bairro do Tomador</xBairro>
+          </end>
+          <fone>1930000003</fone>
+          <email>tomador@example.test</email>
+        </toma>
+        <indDest>1</indDest>
+        <dest>
+          <CPF>11144477735</CPF>
+          <xNome>DESTINATARIO FICTICIO</xNome>
+          <end>
+            <endNac><cMun>3304557</cMun><CEP>20000004</CEP></endNac>
+            <xLgr>Rua do Destinatario</xLgr>
+            <nro>4</nro>
+            <xBairro>Bairro do Destinatario</xBairro>
+          </end>
+          <fone>2130000004</fone>
+          <email>destinatario@example.test</email>
+        </dest>
+        <interm>
+          <CNPJ>33333333000133</CNPJ>
+          <xNome>INTERMEDIARIO EXEMPLO</xNome>
+          <fone>1130000005</fone>
+          <email>intermediario@example.test</email>
+        </interm>
+        <serv>
+          <locPrest><cLocPrestacao>3509502</cLocPrestacao></locPrest>
+          <cServ>
+            <cTribNac>070201</cTribNac>
+            <cNBS>120012000</cNBS>
+            <cIntContrib>INTERNO1</cIntContrib>
+            <xDescServ>Servico de teste 1.02</xDescServ>
+          </cServ>
+          <obra>
+            <end>
+              <CEP>13000006</CEP>
+              <xLgr>Rua da Obra</xLgr>
+              <nro>6</nro>
+              <xBairro>Bairro da Obra</xBairro>
+            </end>
+          </obra>
+          <infoCompl>
+            <xPed>PED-1</xPed>
+          </infoCompl>
+        </serv>
+        <valores>
+          <vServPrest><vServ>1500.00</vServ></vServPrest>
+          <vAjusteBC>
+            <vAjusteBCISSQN>95.00</vAjusteBCISSQN>
+          </vAjusteBC>
+          <trib>
+            <tribMun>
+              <tribISSQN>1</tribISSQN>
+              <tpRetISSQN>2</tpRetISSQN>
+            </tribMun>
+            <tribFed>
+              <piscofins><CST>01</CST></piscofins>
+            </tribFed>
+            <totTrib><indTotTrib>0</indTotTrib></totTrib>
+          </trib>
+        </valores>
+        <IBSCBS>
+          <indFinal>0</indFinal>
+          <cIndOp>050101</cIndOp>
+          <valores>
+            <trib>
+              <CST>000</CST>
+              <cClassTrib>000001</cClassTrib>
+            </trib>
+          </valores>
+        </IBSCBS>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+</NFSe>
