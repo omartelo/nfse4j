@@ -56,7 +56,8 @@ public final class NfseXmlReader {
             Element tribFed = child(trib, "tribFed");
             Element totTrib = child(trib, "totTrib");
             Element ibsCbsDps = child(dps, "IBSCBS");
-            Element dest = child(ibsCbsDps, "dest");
+            // O leiaute 1.02 moveu dest de infDPS/IBSCBS para infDPS.
+            Element dest = primeiroNaoNulo(child(ibsCbsDps, "dest"), child(dps, "dest"));
             Map<String, String> municipios = mapaMunicipios(infNfse, dps, serv, ibsCbsNfse);
 
             return new Danfse(
@@ -297,6 +298,8 @@ public final class NfseXmlReader {
         if (ibsCbsNfse == null && ibsCbsDps == null) {
             return null;
         }
+        // CST e cClassTrib ficam em trib no leiaute 1.02 e em trib/gIBSCBS no 1.01.
+        Element tribDps = child(child(ibsCbsDps, "valores"), "trib");
         Element gIbsCbs = ibsCbsDps == null ? null : firstByLocalName(ibsCbsDps, "gIBSCBS");
         Element piscofins = child(tribFed, "piscofins");
         Element valoresIbsCbsNfse = child(ibsCbsNfse, "valores");
@@ -310,8 +313,8 @@ public final class NfseXmlReader {
             decimalOrNull(childText(piscofins, "vCofins")),
             decimalOrNull(childText(child(valoresDps, "vAjusteBC"), "vAjusteBCIBSCBSComExt")));
         return new Danfse.IbsCbs(
-            text(gIbsCbs, "CST"),
-            text(gIbsCbs, "cClassTrib"),
+            primeiroNaoVazio(childText(tribDps, "CST"), text(gIbsCbs, "CST")),
+            primeiroNaoVazio(childText(tribDps, "cClassTrib"), text(gIbsCbs, "cClassTrib")),
             childText(ibsCbsDps, "cIndOp"),
             text(ibsCbsNfse, "cLocalidadeIncid"),
             text(ibsCbsNfse, "xLocalidadeIncid"),
