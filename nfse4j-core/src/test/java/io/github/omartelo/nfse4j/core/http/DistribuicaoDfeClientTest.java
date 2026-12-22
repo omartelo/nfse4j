@@ -141,6 +141,15 @@ class DistribuicaoDfeClientTest {
     }
 
     @Test
+    void shouldQueryEventsByAlphanumericAccessKey() throws Exception {
+        String chave = "31298062212ABC34501DE350000000000123261200001A1B27";
+        startServer(Map.of("/contribuintes/NFSe/" + chave + "/Eventos",
+            resposta(200, documentosLocalizados(documento(1, "EVENTO", "101101")))));
+
+        assertEquals(1, client().consultarEventos(chave).loteDfe().size());
+    }
+
+    @Test
     void shouldRejectAccessKeyWithoutFiftyDigits() throws Exception {
         startServer(Map.of());
 

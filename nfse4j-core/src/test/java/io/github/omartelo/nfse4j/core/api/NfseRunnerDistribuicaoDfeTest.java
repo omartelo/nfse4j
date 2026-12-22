@@ -39,6 +39,6 @@ class NfseRunnerDistribuicaoDfeTest {
     void consultarEventosComChaveInvalidaFalhaAntesDaRede(@TempDir Path dir) throws Exception {
         var ex = assertThrows(IllegalArgumentException.class,
             () -> NfseRunner.consultarEventosDfe("123", Ambiente.HOMOLOGACAO, certificado(dir)));
-        assertTrue(ex.getMessage().contains("50 digitos"));
+        assertTrue(ex.getMessage().contains("50 caracteres"));
     }
 }

@@ -180,7 +180,7 @@ long ultimoNsu = 0;                // recupere do seu armazenamento; 0 começa d
 DrenagemDfe drenagem = distribuicao.drenar(ultimoNsu, null, 50); // cnpjConsulta, trava de lotes
 for (var documento : drenagem.documentos()) {
     documento.tipoDocumento();     // NFSE, EVENTO, DPS, CNC...
-    documento.chaveAcesso();       // 50 dígitos
+    documento.chaveAcesso();       // 50 caracteres
     documento.xml();               // XML já desempacotado (o ADN entrega em gzip+base64)
 }
 // guarde drenagem.ultimoNsu(); concluida() == false quer dizer que a trava parou antes do fim
@@ -209,7 +209,7 @@ se cancela a original antes.
 ```java
 var request = new EmitirNfseRequest(/* ...dados da nota corrigida... */)
     .withSubstituicao(new EmitirNfseRequest.SubstituicaoRequest(
-        chaveDaNotaOriginal,             // 50 dígitos
+        chaveDaNotaOriginal,             // 50 caracteres
         "99",                            // 01 a 05 ou 99 (outros)
         "Correcao do valor do servico")); // opcional, 15 a 255 caracteres
 NfseRunner.emitir(request, Ambiente.HOMOLOGACAO, cert, false);
@@ -291,6 +291,7 @@ byte[] pdf = DanfseGenerator.gerarPdf(nfseXml, false, cfg, Path.of("danfse.pdf")
 
 - DANFSe: o brasão e o contato da prefeitura dependem de `DanfseConfig` (não há API pública para obtê-los); a seção IBS/CBS é "best-effort" até haver nota real com reforma para validar.
 - A DPS e os pedidos de registro de evento (cancelamento, análise fiscal e manifestação) são validados contra o XSD oficial v1.01 antes do envio. O envio genérico de evento (`registrarEventoXml`) ainda não é validado.
+- Chave de acesso com letras (NT 009/2026) é aceita na consulta, nos eventos do DF-e e no DANFSe, mas cancelamento, análise fiscal, manifestação e substituição dessas notas ainda falham na validação: o XSD oficial v1.01 só aceita chave com dígitos.
 - Geração de classes JAXB a partir dos XSDs oficiais: próximo passo.
 
 ## Licença
