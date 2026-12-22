@@ -259,6 +259,16 @@ Para não emitir uma nota diferente da original sem aviso, a reemissão recusa:
 
 Trocar o tomador substitui o grupo `toma` inteiro: nada do tomador do exemplo (IM, endereço, NIF etc.) passa para o novo.
 
+## Importar uma nota já emitida
+
+`DpsXmlReader.readPartialForImport` lê a DPS de uma NFS-e nos leiautes 1.00, 1.01 e 1.02, inclusive com grupos que o modelo não cobre:
+
+```java
+Dps.InfDps nota = DpsXmlReader.readPartialForImport(nfseXml);
+```
+
+O resultado é **parcial e não serve para reemitir**: os grupos que o modelo não cobre e o `IBSCBS` são ignorados sem aviso. Falta de `infDPS`, `tpAmb`, `serie`, `nDPS`, `tpEmit` ou `vServ` é erro; os demais campos ausentes voltam `null`.
+
 ## DANFSe (PDF) — geração local
 
 O módulo `nfse4j-danfse` gera o PDF do DANFSe **localmente** a partir do XML da NFS-e (o `<NFSe>` que a SEFIN devolve na emissão, no campo `nfseXmlGZipB64`).
